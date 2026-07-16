@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TGO AI Assistant — ระบบผู้ช่วยอัจฉริยะ อบก.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest:#0f5132;      /* deep forest green */
+    --leaf:#1a9c5b;        /* fresh leaf */
+    --leaf-soft:#3cbf7e;
+    --sky:#1789c4;         /* clean sky blue */
+    --sky-soft:#e6f3fb;
+    --mint:#eef7f1;        /* pale mint surface */
+    --mint-2:#dcefe3;
+    --paper:#f7faf8;       /* document-light bg */
+    --ink:#12261b;         /* near-black green ink */
+    --ink-2:#4a5c52;       /* muted */
+    --line:#d6e4db;        /* hairline */
+    --amber:#d98c15;       /* warning */
+    --danger:#c0392b;
+    --white:#ffffff;
+    --radius:14px;
+    --radius-sm:9px;
+    --shadow:0 6px 24px rgba(15,81,50,.10);
+    --shadow-lg:0 18px 50px rgba(15,81,50,.18);
+    --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'IBM Plex Sans Thai',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ============ TOP BAR ============ */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:16px;
+    padding:12px 22px;
+    background:var(--white);
+    border-bottom:1px solid var(--line);
+    box-shadow:0 1px 0 rgba(15,81,50,.03);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:42px;height:42px;border-radius:11px;
+    background:linear-gradient(145deg,var(--forest),var(--leaf));
+    display:grid;place-items:center;color:#fff;flex-shrink:0;
+    box-shadow:0 4px 12px rgba(26,156,91,.35);
+  }
+  .brand-mark svg{width:24px;height:24px}
+  .brand-txt h1{font-size:16px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+  .brand-txt p{font-size:11.5px;color:var(--ink-2);font-weight:400}
+  .nav{margin-left:auto;display:flex;gap:4px;background:var(--mint);padding:4px;border-radius:11px}
+  .auth-area{display:flex;align-items:center;gap:10px}
+  .nav button{
+    padding:8px 15px;border-radius:8px;font-size:13.5px;font-weight:600;
+    color:var(--ink-2);transition:all .18s;white-space:nowrap;
+  }
+  .nav button.active{background:var(--white);color:var(--forest);box-shadow:var(--shadow)}
+  .nav button:hover:not(.active){color:var(--forest)}
+  .nav button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+  /* ============ VIEWS ============ */
+  .view{display:none}
+  .view.show{display:block;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ============ PUBLIC / CHAT VIEW ============ */
+  .hero-wrap{
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(1200px 380px at 82% -10%,rgba(23,137,196,.18),transparent 60%),
+      radial-gradient(900px 420px at 8% 8%,rgba(60,191,126,.20),transparent 55%),
+      linear-gradient(180deg,#eef7f1,#f7faf8 78%);
+    border-bottom:1px solid var(--line);
+  }
+  .hero{max-width:1180px;margin:0 auto;padding:64px 24px 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12.5px;font-weight:600;color:var(--forest);
+    background:rgba(26,156,91,.12);padding:6px 13px;border-radius:100px;margin-bottom:18px;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 4px rgba(26,156,91,.18);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .hero h2{font-size:40px;font-weight:700;line-height:1.18;letter-spacing:-.8px;margin-bottom:16px}
+  .hero h2 .accent{color:var(--leaf);position:relative}
+  .hero p.lead{font-size:16.5px;color:var(--ink-2);max-width:520px;margin-bottom:26px}
+  .hero-stats{display:flex;gap:28px;margin-top:8px}
+  .hero-stats .stat b{display:block;font-size:26px;font-weight:700;color:var(--forest);line-height:1}
+  .hero-stats .stat span{font-size:12.5px;color:var(--ink-2)}
+  .hero-cta{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--forest),var(--leaf));color:#fff;
+    padding:13px 24px;border-radius:11px;font-weight:600;font-size:15px;
+    display:inline-flex;align-items:center;gap:9px;box-shadow:0 8px 20px rgba(26,156,91,.32);transition:transform .16s,box-shadow .16s;
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(26,156,91,.4)}
+  .btn-primary:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+  .btn-ghost{padding:13px 22px;border-radius:11px;font-weight:600;font-size:15px;color:var(--forest);border:1.5px solid var(--mint-2);background:var(--white)}
+  .btn-ghost:hover{border-color:var(--leaf)}
+
+  /* preview chat card in hero */
+  .hero-preview{
+    background:var(--white);border-radius:20px;box-shadow:var(--shadow-lg);
+    border:1px solid var(--line);overflow:hidden;
+  }
+  .hp-head{background:linear-gradient(135deg,var(--forest),var(--leaf));padding:15px 18px;display:flex;align-items:center;gap:11px;color:#fff}
+  .hp-avatar{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+  .hp-head b{font-size:14.5px;display:block}
+  .hp-head small{font-size:11px;opacity:.85;display:flex;align-items:center;gap:5px}
+  .hp-head small::before{content:"";width:6px;height:6px;border-radius:50%;background:#7dffb0}
+  .hp-body{padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--paper);min-height:230px}
+  .hp-bubble{max-width:82%;padding:11px 14px;border-radius:13px;font-size:13.5px;line-height:1.55}
+  .hp-bot{background:var(--white);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+  .hp-user{background:linear-gradient(135deg,var(--sky),#3aa8de);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+  .hp-cite{margin-top:9px;font-size:11px;color:var(--sky);display:flex;align-items:center;gap:5px;font-weight:500}
+
+  /* ============ CHAT WIDGET (floating) ============ */
+  .launcher{
+    position:fixed;right:24px;bottom:24px;z-index:60;
+    width:62px;height:62px;border-radius:50%;
+    background:linear-gradient(135deg,var(--forest),var(--leaf));
+    box-shadow:0 12px 30px rgba(26,156,91,.45);
+    display:grid;place-items:center;color:#fff;transition:transform .2s;
+  }
+  .launcher:hover{transform:scale(1.06)}
+  .launcher:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+  .launcher svg{width:28px;height:28px}
+  .launcher .badge{position:absolute;top:-2px;right:-2px;width:20px;height:20px;background:var(--sky);border:2.5px solid var(--paper);border-radius:50%;font-size:10px;font-weight:700;display:grid;place-items:center}
+
+  .widget{
+    position:fixed;right:24px;bottom:24px;z-index:61;
+    width:410px;max-width:calc(100vw - 32px);height:640px;max-height:calc(100vh - 48px);
+    background:var(--white);border-radius:20px;box-shadow:var(--shadow-lg);
+    border:1px solid var(--line);display:none;flex-direction:column;overflow:hidden;
+  }
+  .widget.open{display:flex;animation:slideUp .32s cubic-bezier(.2,.8,.25,1)}
+  @keyframes slideUp{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+
+  .w-head{background:linear-gradient(135deg,var(--forest),var(--leaf));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:11px}
+  .w-avatar{width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex-shrink:0}
+  .w-avatar svg{width:22px;height:22px}
+  .w-head .info b{font-size:14.5px;display:block;line-height:1.2}
+  .w-head .info small{font-size:11px;opacity:.9;display:flex;align-items:center;gap:5px}
+  .w-head .info small .live{width:7px;height:7px;border-radius:50%;background:#7dffb0;box-shadow:0 0 0 3px rgba(125,255,176,.3)}
+  .w-actions{margin-left:auto;display:flex;gap:6px}
+  .w-actions button{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.15);display:grid;place-items:center;color:#fff;transition:background .15s}
+  .w-actions button:hover{background:rgba(255,255,255,.28)}
+  .w-actions button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+  .w-actions svg{width:17px;height:17px}
+
+  /* language + quota strip */
+  .w-strip{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--mint);border-bottom:1px solid var(--line);font-size:11.5px}
+  .lang-toggle{display:flex;background:var(--white);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .lang-toggle button{padding:4px 11px;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .lang-toggle button.on{background:var(--forest);color:#fff}
+  .quota{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ink-2);font-weight:500}
+  .quota .qbar{width:54px;height:6px;border-radius:100px;background:var(--mint-2);overflow:hidden}
+  .quota .qfill{height:100%;background:linear-gradient(90deg,var(--leaf),var(--leaf-soft));transition:width .4s,background .4s}
+  .quota.low .qfill{background:linear-gradient(90deg,var(--amber),#e8a83c)}
+  .quota.crit .qfill{background:linear-gradient(90deg,var(--danger),#e05545)}
+
+  .w-body{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:14px;background:var(--paper);scroll-behavior:smooth}
+  .w-body::-webkit-scrollbar{width:7px}
+  .w-body::-webkit-scrollbar-thumb{background:var(--mint-2);border-radius:100px}
+
+  .msg{display:flex;gap:9px;max-width:100%}
+  .msg.user{flex-direction:row-reverse}
+  .m-avatar{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:grid;place-items:center}
+  .m-avatar.bot{background:linear-gradient(135deg,var(--forest),var(--leaf));color:#fff}
+  .m-avatar.bot svg{width:17px;height:17px}
+  .m-avatar.user{background:var(--sky-soft);color:var(--sky)}
+  .m-avatar.user svg{width:16px;height:16px}
+  .bubble{padding:11px 14px;border-radius:14px;font-size:13.8px;line-height:1.6;word-break:break-word}
+  .msg.bot .bubble{background:var(--white);border:1px solid var(--line);border-top-left-radius:4px}
+  .msg.user .bubble{background:linear-gradient(135deg,var(--sky),#3aa8de);color:#fff;border-top-right-radius:4px}
+  .bubble strong{font-weight:600}
+
+  /* citations */
+  .cites{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+  .cites .ct-label{font-size:10.5px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:5px}
+  .cite{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--sky-soft);border-radius:8px;font-size:11.8px;color:var(--forest);text-decoration:none;transition:background .15s;border:1px solid transparent}
+  .cite:hover{background:#d6ecf8;border-color:var(--sky)}
+  .cite .ci{width:22px;height:22px;border-radius:6px;background:var(--white);display:grid;place-items:center;flex-shrink:0;color:var(--sky)}
+  .cite .ci svg{width:13px;height:13px}
+  .cite b{font-weight:600;display:block;line-height:1.3}
+  .cite span{font-size:10.5px;color:var(--ink-2)}
+
+  /* typing */
+  .typing{display:flex;gap:4px;padding:13px 15px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--leaf);animation:bounce 1.3s infinite}
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+  .cursor{display:inline-block;width:2px;height:15px;background:var(--leaf);margin-left:1px;vertical-align:middle;animation:blink .9s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* suggested chips */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;padding:0 2px}
+  .chip{padding:8px 13px;background:var(--white);border:1px solid var(--mint-2);border-radius:100px;font-size:12.5px;color:var(--forest);font-weight:500;transition:all .15s}
+  .chip:hover{background:var(--forest);color:#fff;border-color:var(--forest)}
+  .chip:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+  /* input */
+  .w-foot{padding:12px 14px;border-top:1px solid var(--line);background:var(--white)}
+  .w-input{display:flex;align-items:flex-end;gap:9px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:7px 8px 7px 14px;transition:border-color .15s}
+  .w-input:focus-within{border-color:var(--leaf)}
+  .w-input textarea{flex:1;border:none;background:none;resize:none;font-size:13.8px;max-height:90px;color:var(--ink);padding:5px 0;line-height:1.5}
+  .w-input textarea:focus{outline:none}
+  .send{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--forest),var(--leaf));color:#fff;display:grid;place-items:center;flex-shrink:0;transition:transform .15s,opacity .15s}
+  .send:hover{transform:scale(1.06)}
+  .send:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .send svg{width:18px;height:18px}
+  .w-note{text-align:center;font-size:10.5px;color:var(--ink-2);margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .w-note svg{width:12px;height:12px}
+
+  .quota-warn{margin:0 2px 4px;padding:9px 12px;border-radius:10px;background:#fef4e2;border:1px solid #f5d9a8;color:#8a5a10;font-size:12px;display:none;align-items:center;gap:8px}
+  .quota-warn.show{display:flex}
+  .quota-warn svg{width:16px;height:16px;flex-shrink:0}
+
+  /* ============ ADMIN SHARED ============ */
+  .admin-shell{max-width:1220px;margin:0 auto;padding:30px 24px 60px}
+  .admin-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px;flex-wrap:wrap}
+  .admin-head .ttl h2{font-size:26px;font-weight:700;letter-spacing:-.4px;display:flex;align-items:center;gap:10px}
+  .tor-tag{font-size:11px;font-weight:600;color:var(--sky);background:var(--sky-soft);padding:3px 9px;border-radius:6px;font-family:var(--mono)}
+  .admin-head .ttl p{color:var(--ink-2);font-size:14px;margin-top:4px}
+  .subnav{display:flex;gap:6px;background:var(--mint);padding:5px;border-radius:12px;flex-wrap:wrap}
+  .subnav button{padding:9px 16px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink-2);transition:all .15s}
+  .subnav button.active{background:var(--white);color:var(--forest);box-shadow:var(--shadow)}
+  .subnav button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+  .panel{display:none}
+  .panel.show{display:block;animation:fade .35s ease}
+
+  .card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .card-h h3{font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px}
+  .card-h h3 svg{width:19px;height:19px;color:var(--leaf)}
+  .card-h .sub{font-size:12.5px;color:var(--ink-2)}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+  .metric{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .metric::before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent,var(--leaf))}
+  .metric .mlabel{font-size:12.5px;color:var(--ink-2);display:flex;align-items:center;gap:7px;font-weight:500}
+  .metric .mlabel svg{width:15px;height:15px;color:var(--accent,var(--leaf))}
+  .metric .mval{font-size:27px;font-weight:700;letter-spacing:-.6px;margin-top:8px;line-height:1;font-family:var(--mono)}
+  .metric .mval small{font-size:14px;color:var(--ink-2);font-weight:500;font-family:'IBM Plex Sans Thai'}
+  .metric .mdelta{font-size:11.5px;margin-top:7px;display:flex;align-items:center;gap:4px;font-weight:500}
+  .mdelta.up{color:var(--leaf)}.mdelta.down{color:var(--danger)}
+
+  /* budget bar */
+  .budget-card{padding:20px}
+  .budget-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+  .budget-top .bt-l{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .budget-top .bt-l svg{width:18px;height:18px;color:var(--leaf)}
+  .budget-top .bt-r{font-family:var(--mono);font-size:14px}
+  .budget-top .bt-r b{font-size:20px;color:var(--forest)}
+  .bar-track{height:16px;border-radius:100px;background:var(--mint-2);overflow:hidden;position:relative}
+  .bar-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--leaf),var(--leaf-soft));transition:width .6s cubic-bezier(.2,.8,.2,1);position:relative}
+  .bar-fill.warn{background:linear-gradient(90deg,var(--amber),#e8a83c)}
+  .bar-fill.crit{background:linear-gradient(90deg,var(--danger),#e05545)}
+  .bar-marks{display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--ink-2);font-family:var(--mono)}
+  .budget-alert{margin-top:14px;padding:11px 14px;border-radius:10px;font-size:12.5px;display:flex;align-items:center;gap:9px}
+  .budget-alert.ok{background:var(--mint);color:var(--forest)}
+  .budget-alert.warn{background:#fef4e2;color:#8a5a10}
+  .budget-alert svg{width:17px;height:17px;flex-shrink:0}
+
+  /* chart */
+  .chart-wrap{padding:20px}
+  .bars{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:10px}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+  .bar-stack{width:100%;max-width:46px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%}
+  .bseg{border-radius:5px 5px 0 0;transition:height .6s cubic-bezier(.2,.8,.2,1);min-height:2px}
+  .bseg.gpt{background:linear-gradient(180deg,var(--leaf),var(--leaf-soft))}
+  .bseg.claude{background:linear-gradient(180deg,var(--sky),#4bb0e0)}
+  .bseg:first-child{border-radius:5px 5px 0 0}
+  .bar-x{font-size:11px;color:var(--ink-2);font-family:var(--mono)}
+  .legend{display:flex;gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px}
+  .legend span{display:flex;align-items:center;gap:7px;color:var(--ink-2)}
+  .legend .sw{width:12px;height:12px;border-radius:4px}
+  .legend .sw.gpt{background:var(--leaf)}.legend .sw.claude{background:var(--sky)}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13.2px}
+  thead th{text-align:left;padding:12px 20px;font-size:11.5px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.4px;background:var(--paper);border-bottom:1px solid var(--line)}
+  tbody td{padding:13px 20px;border-bottom:1px solid var(--line)}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--paper)}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;font-size:11.5px;font-weight:600}
+  .pill.active{background:var(--mint);color:var(--forest)}
+  .pill.active::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--leaf)}
+  .pill.default{background:var(--sky-soft);color:var(--sky)}
+  .pill.fallback{background:#f3ecfb;color:#7b4bc0}
+  .pill.processing{background:#fef4e2;color:#8a5a10}
+  .pill.processing::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse 1.2s infinite}
+
+  .doc-name{display:flex;align-items:center;gap:11px}
+  .doc-ic{width:34px;height:34px;border-radius:9px;background:var(--sky-soft);display:grid;place-items:center;color:var(--sky);flex-shrink:0}
+  .doc-ic svg{width:18px;height:18px}
+  .doc-name b{font-weight:600;display:block;line-height:1.3}
+  .doc-name span{font-size:11.5px;color:var(--ink-2);font-family:var(--mono)}
+  .row-act{display:flex;gap:6px}
+  .row-act button{width:32px;height:32px;border-radius:8px;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2);transition:all .15s}
+  .row-act button:hover{color:var(--forest);border-color:var(--leaf)}
+  .row-act button.del:hover{color:var(--danger);border-color:var(--danger)}
+  .row-act svg{width:15px;height:15px}
+
+  /* upload dropzone */
+  .dropzone{margin:20px;border:2px dashed var(--mint-2);border-radius:var(--radius);padding:30px;text-align:center;transition:all .2s;background:var(--paper)}
+  .dropzone.drag{border-color:var(--leaf);background:var(--mint)}
+  .dropzone .dz-ic{width:52px;height:52px;border-radius:14px;background:var(--white);display:grid;place-items:center;margin:0 auto 14px;color:var(--leaf);box-shadow:var(--shadow)}
+  .dropzone .dz-ic svg{width:26px;height:26px}
+  .dropzone b{font-size:15px;font-weight:600}
+  .dropzone p{font-size:12.5px;color:var(--ink-2);margin-top:5px}
+  .dropzone .dz-hint{margin-top:10px;font-size:11.5px;color:var(--sky);font-family:var(--mono);background:var(--sky-soft);display:inline-block;padding:4px 11px;border-radius:7px}
+
+  .reindex-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);z-index:80;background:var(--forest);color:#fff;padding:13px 20px;border-radius:12px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:11px;font-size:13.5px;font-weight:500;transition:transform .4s cubic-bezier(.2,.8,.25,1);max-width:calc(100vw - 32px)}
+  .reindex-toast.show{transform:translateX(-50%) translateY(0)}
+  .reindex-toast .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+  .reindex-toast svg{width:18px;height:18px;color:#7dffb0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* model config */
+  .model-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px}
+  .model-slot{border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--paper)}
+  .model-slot.is-default{border-color:var(--sky);background:linear-gradient(180deg,var(--sky-soft),var(--paper))}
+  .model-slot.is-fallback{border-color:#c9a8ee;background:linear-gradient(180deg,#f3ecfb,var(--paper))}
+  .ms-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .ms-head b{font-size:13.5px;display:flex;align-items:center;gap:8px}
+  .ms-head b svg{width:17px;height:17px}
+  .model-select{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--white);font-size:13.5px;color:var(--ink);font-weight:500;cursor:pointer;transition:border-color .15s}
+  .model-select:focus{outline:none;border-color:var(--leaf)}
+  .ms-meta{display:flex;gap:14px;margin-top:12px;font-size:11.5px;color:var(--ink-2)}
+  .ms-meta div b{color:var(--ink);font-family:var(--mono);font-size:12.5px}
+  .fallback-note{margin:0 20px 20px;padding:13px 16px;background:var(--mint);border-radius:11px;font-size:12.8px;color:var(--forest);display:flex;align-items:flex-start;gap:10px}
+  .fallback-note svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:var(--leaf)}
+
+  .field{padding:20px;border-top:1px solid var(--line)}
+  .field label{font-size:13.5px;font-weight:600;display:block;margin-bottom:5px}
+  .field .fhint{font-size:12px;color:var(--ink-2);margin-bottom:11px}
+  .cap-input{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .cap-field{display:flex;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:11px;padding:0 14px;transition:border-color .15s}
+  .cap-field:focus-within{border-color:var(--leaf)}
+  .cap-field .pre{font-size:13.5px;color:var(--ink-2);font-weight:600}
+  .cap-field input{border:none;background:none;padding:12px 8px;font-size:16px;font-weight:600;width:120px;font-family:var(--mono);color:var(--forest)}
+  .cap-field input:focus{outline:none}
+  .cap-field .post{font-size:12.5px;color:var(--ink-2)}
+  .btn-save{background:var(--forest);color:#fff;padding:12px 22px;border-radius:11px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
+  .btn-save:hover{background:#0c4228}
+  .btn-save svg{width:17px;height:17px}
+  .saved-tick{color:var(--leaf);font-size:13px;font-weight:600;display:none;align-items:center;gap:6px}
+  .saved-tick.show{display:inline-flex;animation:fade .3s}
+  .saved-tick svg{width:16px;height:16px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .mb-22{margin-bottom:22px}
+
+  /* RAG pipeline viz */
+  .pipeline{display:flex;align-items:stretch;gap:0;padding:24px 20px;overflow-x:auto}
+  .pstep{flex:1;min-width:140px;position:relative;padding:0 10px;text-align:center}
+  .pstep:not(:last-child)::after{content:"";position:absolute;top:26px;right:-8px;width:16px;height:2px;background:var(--mint-2)}
+  .pstep .pic{width:52px;height:52px;border-radius:14px;margin:0 auto 12px;display:grid;place-items:center;color:#fff;position:relative;z-index:1}
+  .pstep:nth-child(1) .pic{background:linear-gradient(135deg,var(--sky),#4bb0e0)}
+  .pstep:nth-child(3) .pic{background:linear-gradient(135deg,var(--leaf),var(--leaf-soft))}
+  .pstep:nth-child(5) .pic{background:linear-gradient(135deg,var(--forest),var(--leaf))}
+  .pstep:nth-child(7) .pic{background:linear-gradient(135deg,#7b4bc0,#9a6fd8)}
+  .pstep:nth-child(9) .pic{background:linear-gradient(135deg,var(--amber),#e8a83c)}
+  .pstep .pic svg{width:26px;height:26px}
+  .pstep b{font-size:13px;display:block;font-weight:600}
+  .pstep span{font-size:11px;color:var(--ink-2);display:block;margin-top:3px;line-height:1.4}
+  .parrow{display:flex;align-items:center;padding-top:16px;color:var(--mint-2);flex-shrink:0}
+  .parrow svg{width:22px;height:22px}
+
+  /* ===== model registry (self-managed) ===== */
+  .registry-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .btn-add{background:var(--forest);color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:7px;transition:background .15s}
+  .btn-add:hover{background:#0c4228}
+  .btn-add svg{width:16px;height:16px}
+  .prov-logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0;font-family:var(--mono)}
+  .prov-openai{background:linear-gradient(135deg,#10a37f,#1ab68a)}
+  .prov-anthropic{background:linear-gradient(135deg,#c96442,#d97757)}
+  .prov-google{background:linear-gradient(135deg,#4285f4,#5b9bff)}
+  .prov-meta{background:linear-gradient(135deg,#0668e1,#3b8bf5)}
+  .prov-other{background:linear-gradient(135deg,#5a6c7d,#7d90a1)}
+  .model-name b{font-weight:600;display:block;line-height:1.3}
+  .model-name span{font-size:11.5px;color:var(--ink-2);font-family:var(--mono)}
+  .role-tags{display:flex;gap:5px;flex-wrap:wrap}
+  .rtag{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:6px}
+  .rtag.def{background:var(--sky-soft);color:var(--sky)}
+  .rtag.fb{background:#f3ecfb;color:#7b4bc0}
+  .rtag.idle{background:var(--mint);color:var(--ink-2)}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(15,38,27,.5);z-index:90;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+  .modal-back.open{display:flex;animation:fade .25s}
+  .modal{background:var(--white);border-radius:18px;box-shadow:var(--shadow-lg);width:100%;max-width:480px;overflow:hidden;animation:slideUp .3s cubic-bezier(.2,.8,.25,1)}
+  .modal-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .modal-h b{font-size:16px;font-weight:700}
+  .modal-h button{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2);background:var(--paper)}
+  .modal-h button:hover{color:var(--danger)}
+  .modal-h svg{width:16px;height:16px}
+  .modal-b{padding:22px;display:flex;flex-direction:column;gap:16px}
+  .mfield label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+  .mfield input,.mfield select{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font-size:14px;color:var(--ink);transition:border-color .15s}
+  .mfield input:focus,.mfield select:focus{outline:none;border-color:var(--leaf)}
+  .mfield .mf-hint{font-size:11.5px;color:var(--ink-2);margin-top:5px;font-family:var(--mono)}
+  .mrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .modal-f{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:var(--paper)}
+  .btn-cancel{padding:11px 18px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink-2);background:var(--white);border:1.5px solid var(--line)}
+  .btn-cancel:hover{border-color:var(--ink-2)}
+
+  /* ===== role / auth ===== */
+  .role-badge{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:10px;background:var(--mint);font-size:12.5px;font-weight:600;color:var(--forest)}
+  .role-badge .ravatar{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;flex-shrink:0}
+  .role-badge .ravatar.guest{background:linear-gradient(135deg,#7d90a1,#9aacbb)}
+  .role-badge .ravatar.admin{background:linear-gradient(135deg,var(--forest),var(--leaf))}
+  .role-badge .ravatar svg{width:15px;height:15px}
+  .role-badge small{display:block;font-size:10px;color:var(--ink-2);font-weight:500;line-height:1}
+  .auth-btn{padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:all .15s}
+  .auth-btn.login{background:var(--forest);color:#fff}
+  .auth-btn.login:hover{background:#0c4228}
+  .auth-btn.logout{background:var(--white);color:var(--ink-2);border:1.5px solid var(--line)}
+  .auth-btn.logout:hover{border-color:var(--danger);color:var(--danger)}
+  .auth-btn svg{width:15px;height:15px}
+  .nav button.locked{opacity:.5}
+  .nav button .lockic{width:12px;height:12px;margin-left:5px;vertical-align:-1px}
+  .nav button[hidden]{display:none}
+
+  /* access-denied gate */
+  .gate{max-width:520px;margin:60px auto;padding:0 24px;text-align:center}
+  .gate-ic{width:76px;height:76px;border-radius:22px;margin:0 auto 22px;display:grid;place-items:center;background:linear-gradient(135deg,var(--mint),var(--mint-2));color:var(--forest)}
+  .gate-ic svg{width:38px;height:38px}
+  .gate h2{font-size:23px;font-weight:700;margin-bottom:10px}
+  .gate p{color:var(--ink-2);font-size:14.5px;margin-bottom:24px}
+  .gate .btn-primary{margin:0 auto}
+
+  /* login modal specifics */
+  .login-hero{padding:24px 22px 4px;text-align:center}
+  .login-hero .lmark{width:56px;height:56px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(145deg,var(--forest),var(--leaf));display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px rgba(26,156,91,.35)}
+  .login-hero .lmark svg{width:30px;height:30px}
+  .login-hero b{font-size:18px;font-weight:700;display:block}
+  .login-hero span{font-size:13px;color:var(--ink-2)}
+  .demo-cred{margin:0 22px 4px;padding:11px 14px;background:var(--sky-soft);border-radius:10px;font-size:12px;color:var(--forest);display:flex;align-items:center;gap:9px;font-family:var(--mono)}
+  .demo-cred svg{width:16px;height:16px;flex-shrink:0;color:var(--sky)}
+  .login-err{margin:0 22px;padding:10px 14px;background:#fbeceb;border-radius:10px;font-size:12.5px;color:var(--danger);display:none;align-items:center;gap:8px}
+  .login-err.show{display:flex}
+  .login-err svg{width:16px;height:16px;flex-shrink:0}
+
+  /* ===== document preview modal ===== */
+  .doc-modal .modal{max-width:600px}
+  .doc-modal .modal-b{padding:0;max-height:min(560px,72vh);overflow-y:auto}
+  .doc-meta-bar{display:flex;align-items:center;gap:12px;padding:16px 22px;background:var(--sky-soft);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+  .doc-meta-bar .dm-ic{width:40px;height:40px;border-radius:10px;background:var(--white);display:grid;place-items:center;color:var(--sky);flex-shrink:0;box-shadow:var(--shadow)}
+  .doc-meta-bar .dm-ic svg{width:21px;height:21px}
+  .doc-meta-bar .dm-info b{font-size:14.5px;font-weight:600;display:block;line-height:1.3}
+  .doc-meta-bar .dm-info span{font-size:11.5px;color:var(--ink-2);font-family:var(--mono)}
+  .doc-content{padding:22px}
+  .doc-content h4{font-size:15px;font-weight:700;color:var(--forest);margin:0 0 12px}
+  .doc-content h4:not(:first-child){margin-top:22px}
+  .doc-content p{font-size:13.8px;line-height:1.85;color:var(--ink);margin-bottom:13px}
+  .doc-content p.hl{background:linear-gradient(180deg,transparent 55%,rgba(60,191,126,.32) 55%);border-left:3px solid var(--leaf);padding:10px 14px;border-radius:0 8px 8px 0;margin-left:-4px}
+  .doc-content .cited-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--forest);background:var(--mint);padding:3px 9px;border-radius:6px;margin-bottom:8px}
+  .doc-content .cited-tag svg{width:12px;height:12px}
+  .doc-content ol,.doc-content ul{margin:0 0 13px 20px;font-size:13.8px;line-height:1.85}
+  .doc-content li{margin-bottom:5px}
+  .doc-jump{margin:0 22px 18px;padding:11px 14px;background:var(--mint);border-radius:10px;font-size:12px;color:var(--forest);display:flex;align-items:center;gap:9px}
+  .doc-jump svg{width:16px;height:16px;flex-shrink:0;color:var(--leaf)}
+
+  /* ===== doc search + category ===== */
+  .doc-toolbar{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .doc-search{flex:1;min-width:200px;display:flex;align-items:center;gap:9px;background:var(--paper);border:1.5px solid var(--line);border-radius:11px;padding:0 13px;transition:border-color .15s}
+  .doc-search:focus-within{border-color:var(--leaf)}
+  .doc-search svg{width:17px;height:17px;color:var(--ink-2);flex-shrink:0}
+  .doc-search input{flex:1;border:none;background:none;padding:11px 0;font-size:13.8px;color:var(--ink)}
+  .doc-search input:focus{outline:none}
+  .doc-search .clr{width:22px;height:22px;border-radius:6px;display:none;place-items:center;color:var(--ink-2);flex-shrink:0}
+  .doc-search .clr:hover{background:var(--mint-2);color:var(--forest)}
+  .doc-search .clr svg{width:13px;height:13px}
+  .doc-search.has-val .clr{display:grid}
+  .btn-cat{background:var(--white);border:1.5px solid var(--mint-2);color:var(--forest);padding:10px 15px;border-radius:11px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:7px;transition:all .15s;white-space:nowrap}
+  .btn-cat:hover{border-color:var(--leaf)}
+  .btn-cat svg{width:15px;height:15px}
+
+  .cat-chips{display:flex;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+  .cat-chip{padding:7px 14px;border-radius:100px;font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--paper);border:1.5px solid var(--line);transition:all .15s;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+  .cat-chip:hover{border-color:var(--leaf);color:var(--forest)}
+  .cat-chip.active{background:var(--forest);color:#fff;border-color:var(--forest)}
+  .cat-chip .cnt{font-size:11px;background:rgba(0,0,0,.08);padding:1px 7px;border-radius:100px;font-family:var(--mono)}
+  .cat-chip.active .cnt{background:rgba(255,255,255,.22)}
+  .cat-chip:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+
+  .cat-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--mint);color:var(--forest);white-space:nowrap}
+  .cat-badge .cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+  .no-results{padding:44px 20px;text-align:center;color:var(--ink-2)}
+  .no-results svg{width:42px;height:42px;color:var(--mint-2);margin-bottom:12px}
+  .no-results b{display:block;font-size:15px;color:var(--ink);margin-bottom:4px}
+  .no-results span{font-size:13px}
+
+  /* category manager modal */
+  .cat-list{display:flex;flex-direction:column;gap:9px}
+  .cat-row{display:flex;align-items:center;gap:11px;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;background:var(--paper)}
+  .cat-row .cdot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+  .cat-row .cname{flex:1;font-size:13.8px;font-weight:600}
+  .cat-row .cuse{font-size:11.5px;color:var(--ink-2);font-family:var(--mono)}
+  .cat-row .cdel{width:30px;height:30px;border-radius:8px;background:var(--white);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2);transition:all .15s}
+  .cat-row .cdel:hover:not(:disabled){color:var(--danger);border-color:var(--danger)}
+  .cat-row .cdel:disabled{opacity:.35;cursor:not-allowed}
+  .cat-row .cdel svg{width:15px;height:15px}
+  .cat-add{display:flex;gap:9px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+  .cat-add input{flex:1;padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);font-size:14px}
+  .cat-add input:focus{outline:none;border-color:var(--leaf)}
+  .cat-add .swatch-row{display:flex;gap:5px;align-items:center}
+  .swatch{width:26px;height:26px;border-radius:7px;cursor:pointer;border:2px solid transparent;transition:transform .12s}
+  .swatch:hover{transform:scale(1.12)}
+  .swatch.sel{border-color:var(--ink)}
+
+  /* ===== plain text editor modal ===== */
+  .edit-modal .modal{max-width:640px}
+  .edit-modal .modal-b{padding:0}
+  .edit-meta{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+  .edit-meta .em-ic{width:38px;height:38px;border-radius:10px;background:var(--sky-soft);display:grid;place-items:center;color:var(--sky);flex-shrink:0}
+  .edit-meta .em-ic svg{width:20px;height:20px}
+  .edit-meta .em-info{flex:1;min-width:0}
+  .edit-name{width:100%;border:1.5px solid transparent;background:none;font-size:15px;font-weight:600;color:var(--ink);padding:5px 8px;border-radius:8px;margin-left:-8px}
+  .edit-name:hover{background:var(--paper)}
+  .edit-name:focus{outline:none;border-color:var(--leaf);background:var(--white)}
+  .edit-name-hint{font-size:10.5px;color:var(--ink-2);margin-left:1px}
+  .edit-cat-sel{padding:8px 11px;border-radius:9px;border:1.5px solid var(--line);background:var(--paper);font-size:12.5px;font-weight:600;color:var(--forest);cursor:pointer}
+  .edit-cat-sel:focus{outline:none;border-color:var(--leaf)}
+  .edit-body{padding:16px 22px}
+  .edit-body .eb-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .edit-body .eb-label b{font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .edit-body .eb-label b svg{width:14px;height:14px}
+  .edit-body .eb-stat{font-size:11px;color:var(--ink-2);font-family:var(--mono)}
+  .edit-textarea{width:100%;min-height:280px;max-height:48vh;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--ink);resize:vertical;tab-size:2}
+  .edit-textarea:focus{outline:none;border-color:var(--leaf);background:var(--white)}
+  .edit-reindex-note{margin-top:12px;padding:10px 13px;background:var(--mint);border-radius:10px;font-size:11.8px;color:var(--forest);display:flex;align-items:flex-start;gap:9px}
+  .edit-reindex-note svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--leaf)}
+
+  footer.site{border-top:1px solid var(--line);background:var(--white);padding:26px 24px;text-align:center;color:var(--ink-2);font-size:12.5px}
+  footer.site b{color:var(--forest)}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:920px){
+    .hero{grid-template-columns:1fr;padding:44px 22px 32px;gap:32px}
+    .hero h2{font-size:32px}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .model-grid{grid-template-columns:1fr}
+    .grid-2{grid-template-columns:1fr}
+    .brand-txt p{display:none}
+  }
+  @media (max-width:560px){
+    .topbar{padding:10px 14px;gap:10px}
+    .nav button{padding:7px 11px;font-size:12.5px}
+    .hero h2{font-size:26px}
+    .hero-stats{gap:18px}
+    .admin-shell{padding:20px 14px 50px}
+    .admin-head .ttl h2{font-size:21px}
+    .metrics{grid-template-columns:1fr 1fr;gap:11px}
+    .metric{padding:14px}
+    .metric .mval{font-size:22px}
+    .widget{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+    .launcher{right:16px;bottom:16px}
+    thead th,tbody td{padding:10px 12px}
+    .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2C7 5 5 9 5 13a7 7 0 0014 0c0-4-2-8-7-11z" fill="currentColor" opacity=".9"/><path d="M12 8v9M12 11l3-2M12 14l-3-2" stroke="#0f5132" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand-txt">
+      <h1>TGO AI Assistant</h1>
+      <p>ระบบผู้ช่วยอัจฉริยะ องค์การบริหารจัดการก๊าซเรือนกระจก</p>
+    </div>
+  </div>
+  <nav class="nav" role="tablist">
+    <button class="active" data-view="public" role="tab">มุมมองประชาชน</button>
+    <button data-view="admin-docs" data-admin="1" role="tab" hidden>คลังความรู้ · RAG<svg class="lockic" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <button data-view="admin-cost" data-admin="1" role="tab" hidden>โมเดล · งบประมาณ<svg class="lockic" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  </nav>
+  <div class="auth-area" id="auth-area"></div>
+</header>
+
+<!-- ============ PUBLIC VIEW ============ -->
+<main class="view show" id="view-public">
+  <div class="hero-wrap">
+    <section class="hero">
+      <div class="hero-left">
+        <span class="eyebrow"><span class="dot"></span> พร้อมให้บริการ 24 ชั่วโมง · ไม่ต้องเข้าสู่ระบบ</span>
+        <h2>ถามเรื่อง<span class="accent">คาร์บอนเครดิต</span><br>และการลดก๊าซเรือนกระจก<br>ได้ทันที</h2>
+        <p class="lead">ผู้ช่วยอัจฉริยะที่ตอบคำถามจากคลังเอกสารวิชาการของ อบก. โดยตรง พร้อมแสดงแหล่งอ้างอิงทุกคำตอบ เพื่อความถูกต้องและตรวจสอบย้อนกลับได้</p>
+        <div class="hero-cta">
+          <button class="btn-primary" onclick="openWidget()">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 01-9 9 9 9 0 01-4-1l-5 1 1-5a9 9 0 1117-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            เริ่มสนทนา
+          </button>
+          <button type="button" class="btn-ghost" onclick="openWidget()">คำถามที่พบบ่อย</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><b>300+</b><span>หน้าเอกสาร A4 ในคลังความรู้</span></div>
+          <div class="stat"><b>2</b><span>ภาษา · ไทย / อังกฤษ</span></div>
+          <div class="stat"><b>&lt;1s</b><span>สืบค้นความหมายเชิงเวกเตอร์</span></div>
+        </div>
+      </div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="hp-head">
+          <div class="hp-avatar"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="#fff" stroke-width="1.6"/><circle cx="9" cy="13" r="1.3" fill="#fff"/><circle cx="15" cy="13" r="1.3" fill="#fff"/><path d="M12 4v3M9 19v2M15 19v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div><b>TGO AI Assistant</b><small>ออนไลน์ · พร้อมตอบคำถาม</small></div>
+        </div>
+        <div class="hp-body">
+          <div class="hp-bubble hp-user">T-VER คืออะไร และสมัครเข้าร่วมได้อย่างไร</div>
+          <div class="hp-bubble hp-bot">
+            T-VER คือโครงการลดก๊าซเรือนกระจกภาคสมัครใจตามมาตรฐานของประเทศไทย ที่ อบก. พัฒนาขึ้น ผู้พัฒนาโครงการสามารถขอขึ้นทะเบียนและรับรองคาร์บอนเครดิตได้…
+            <div class="hp-cite"><svg viewBox="0 0 24 24" fill="none" width="13" height="13"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.6"/></svg> อ้างอิง: คู่มือ T-VER ฉบับปรับปรุง · หน้า 12</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site">
+    ต้นแบบระบบ (Prototype) · <b>TGO AI Chatbot</b> ตามขอบเขตงาน TOR 5.1–5.3 · คำตอบทั้งหมดเป็นข้อมูลจำลองเพื่อการสาธิต
+  </footer>
+</main>
+
+<!-- ============ ADMIN: DOCS + RAG (5.2) ============ -->
+<main class="view" id="view-admin-docs">
+  <div class="gate" id="gate-docs" hidden>
+    <div class="gate-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg></div>
+    <h2>เฉพาะผู้ดูแลระบบ</h2>
+    <p>เมนูคลังความรู้และ RAG Pipeline สงวนไว้สำหรับเจ้าหน้าที่ อบก. ที่มีบทบาทผู้ดูแลระบบ กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ</p>
+    <button class="btn-primary" onclick="openLogin()"><svg viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> เข้าสู่ระบบผู้ดูแล</button>
+  </div>
+  <div class="admin-shell" id="content-docs">
+    <div class="admin-head">
+      <div class="ttl">
+        <h2>คลังความรู้และ RAG Pipeline <span class="tor-tag">TOR 5.2</span></h2>
+        <p>จัดการเอกสาร .txt · แบ่งส่วนข้อมูล · สร้าง Embedding · จัดเก็บใน Vector Database</p>
+      </div>
+    </div>
+
+    <!-- KB metrics -->
+    <div class="metrics">
+      <div class="metric" style="--accent:var(--leaf)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><path d="M4 4h16v16H4z" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> เอกสารในคลัง</div>
+        <div class="mval" id="kb-docs">18 <small>ไฟล์</small></div>
+        <div class="mdelta up" id="kb-pages">รวม — ตัวอักษร</div>
+      </div>
+      <div class="metric" style="--accent:var(--sky)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> Chunks ที่จัดทำ</div>
+        <div class="mval" id="kb-chunks">2,140 <small></small></div>
+        <div class="mdelta up">Chunk 512 · Overlap 64</div>
+      </div>
+      <div class="metric" style="--accent:var(--forest)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z" stroke="currentColor" stroke-width="1.6"/></svg> Embedding Vectors</div>
+        <div class="mval" id="kb-vectors">2,140 <small>· 1536D</small></div>
+        <div class="mdelta up">จัดทำดัชนีครบถ้วน</div>
+      </div>
+      <div class="metric" style="--accent:var(--amber)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 10-12h-7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg> ความเร็วสืบค้น</div>
+        <div class="mval">42 <small>ms</small></div>
+        <div class="mdelta up">Semantic Search</div>
+      </div>
+    </div>
+
+    <!-- RAG pipeline viz -->
+    <div class="card mb-22">
+      <div class="card-h registry-head"><h3><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> RAG Pipeline · การประมวลผลเอกสาร <span class="tor-tag">TOR 5.2.3</span></h3>
+      <button class="btn-cat" onclick="downloadTemplate()">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12M8 11l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        ดาวน์โหลดเทมเพลต .txt
+      </button></div>
+      <div class="pipeline">
+        <div class="pstep"><div class="pic"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="#fff" stroke-width="1.6"/><path d="M14 2v6h6" stroke="#fff" stroke-width="1.6"/></svg></div><b>นำเข้า .txt</b><span>Plain Text UTF-8</span></div>
+        <div class="parrow"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="pstep"><div class="pic"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="7" height="7" rx="1.5" stroke="#fff" stroke-width="1.6"/><rect x="14" y="4" width="7" height="7" rx="1.5" stroke="#fff" stroke-width="1.6"/><rect x="3" y="15" width="7" height="5" rx="1.5" stroke="#fff" stroke-width="1.6"/></svg></div><b>แบ่งส่วน</b><span>Chunking + Overlap</span></div>
+        <div class="parrow"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="pstep"><div class="pic"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="1.6"/><path d="M12 3v18M3 12h18" stroke="#fff" stroke-width="1.2" opacity=".6"/></svg></div><b>Embedding</b><span>เวกเตอร์ความหมาย</span></div>
+        <div class="parrow"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="pstep"><div class="pic"><svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="6" rx="8" ry="3" stroke="#fff" stroke-width="1.6"/><path d="M4 6v12c0 1.6 3.6 3 8 3s8-1.4 8-3V6" stroke="#fff" stroke-width="1.6"/><path d="M4 12c0 1.6 3.6 3 8 3s8-1.4 8-3" stroke="#fff" stroke-width="1.6"/></svg></div><b>Vector DB</b><span>จัดเก็บ + ทำดัชนี</span></div>
+        <div class="parrow"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="pstep"><div class="pic"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="1.6"/><path d="M16 16l4 4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div><b>สืบค้นตามบริบท</b><span>Contextual Retrieval</span></div>
+      </div>
+    </div>
+
+    <!-- Doc manager -->
+    <div class="card">
+      <div class="card-h">
+        <h3><svg viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="1.6"/></svg> จัดการเอกสาร (Admin Document Manager) <span class="tor-tag">TOR 5.2.5</span></h3>
+        <span class="sub">อัปโหลด · แก้ไข · ลบ ไฟล์ .txt — ระบบจัดทำ Embedding ใหม่อัตโนมัติ</span>
+      </div>
+
+      <div class="doc-toolbar">
+        <div class="doc-search" id="doc-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <input type="text" id="doc-search" placeholder="ค้นหาเอกสารตามชื่อ…" aria-label="ค้นหาเอกสาร">
+          <button class="clr" id="doc-search-clr" onclick="clearDocSearch()" aria-label="ล้างคำค้นหา"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+        </div>
+        <button class="btn-cat" onclick="openCatModal()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 7h18M6 12h12M9 17h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          จัดการหมวดหมู่
+        </button>
+      </div>
+
+      <div class="cat-chips" id="cat-chips"></div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="อัปโหลดไฟล์ข้อความ">
+        <div class="dz-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4M8 8l4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <b>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือก</b>
+        <p>รองรับไฟล์ Plain Text (.txt) เข้ารหัส UTF-8 เท่านั้น</p>
+        <span class="dz-hint" id="dz-hint">คลิกเพื่อจำลองการอัปโหลดเอกสารใหม่</span>
+      </div>
+
+      <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>เอกสาร</th><th>หมวดหมู่</th><th class="hide-sm">Chunks</th><th class="hide-sm">อัปเดตล่าสุด</th><th>สถานะ</th><th style="text-align:right">จัดการ</th></tr>
+        </thead>
+        <tbody id="doc-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ ADMIN: MODEL + COST (5.3) ============ -->
+<main class="view" id="view-admin-cost">
+  <div class="gate" id="gate-cost" hidden>
+    <div class="gate-ic"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg></div>
+    <h2>เฉพาะผู้ดูแลระบบ</h2>
+    <p>เมนู Multi-model Routing และธรรมาภิบาลงบประมาณ สงวนไว้สำหรับเจ้าหน้าที่ อบก. ที่มีบทบาทผู้ดูแลระบบ กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ</p>
+    <button class="btn-primary" onclick="openLogin()"><svg viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> เข้าสู่ระบบผู้ดูแล</button>
+  </div>
+  <div class="admin-shell" id="content-cost">
+    <div class="admin-head">
+      <div class="ttl">
+        <h2>Multi-model Routing และธรรมาภิบาลงบประมาณ <span class="tor-tag">TOR 5.3</span></h2>
+        <p>กำหนดโมเดลหลัก/สำรอง · บันทึก Token รายเซสชัน · ควบคุมเพดานงบประมาณรายเดือน</p>
+      </div>
+    </div>
+
+    <!-- cost metrics -->
+    <div class="metrics">
+      <div class="metric" style="--accent:var(--leaf)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16v10H4z" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16" stroke="currentColor" stroke-width="1.6"/></svg> Token เดือนนี้</div>
+        <div class="mval">8.42<small>M</small></div>
+        <div class="mdelta up">Prompt 3.1M · Completion 5.3M</div>
+      </div>
+      <div class="metric" style="--accent:var(--sky)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> เซสชันเดือนนี้</div>
+        <div class="mval">1,284</div>
+        <div class="mdelta up">เฉลี่ย 6.6 คำถาม/เซสชัน</div>
+      </div>
+      <div class="metric" style="--accent:var(--forest)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M9.5 9.2a2.5 2 0 015 0c0 2.5-5 1.5-5 4a2.5 2 0 005 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> ค่าใช้จ่ายสะสม</div>
+        <div class="mval" id="cost-val">฿3,180</div>
+        <div class="mdelta up">จากเพดาน ฿7,500</div>
+      </div>
+      <div class="metric" style="--accent:var(--amber)">
+        <div class="mlabel"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> เสถียรภาพ Fallback</div>
+        <div class="mval">99.8<small>%</small></div>
+        <div class="mdelta up">สลับสำรอง 3 ครั้ง</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-22">
+      <!-- budget cap -->
+      <div class="card budget-card">
+        <div class="budget-top">
+          <span class="bt-l"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z" stroke="currentColor" stroke-width="1.6"/></svg> เพดานงบประมาณรายเดือน</span>
+          <span class="bt-r"><b id="bud-used">฿3,180</b> / <span id="bud-cap-lbl">฿7,500</span></span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bud-bar" style="width:42%"></div></div>
+        <div class="bar-marks"><span>฿0</span><span id="bud-pct">42% ของเพดาน</span><span id="bud-cap-end">฿7,500</span></div>
+        <div class="budget-alert ok" id="bud-alert">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span id="bud-alert-txt">การใช้งานอยู่ในเกณฑ์ปกติ · ระบบจะแจ้งเตือนเมื่อถึง 80% และตัดการทำงานอัตโนมัติเมื่อชนเพดาน</span>
+        </div>
+      </div>
+
+      <!-- set cap -->
+      <div class="card">
+        <div class="card-h"><h3><svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.6"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1l-.4-2.5h-4l-.4 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5L4.1 11a7 7 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.4 2.5h4l.4-2.5a7 7 0 001.7-1l2.4 1 2-3.5-2-1.5a7 7 0 00.1-1z" stroke="currentColor" stroke-width="1.4"/></svg> ตั้งค่าเพดานงบประมาณ <span class="tor-tag">TOR 5.3.4</span></h3></div>
+        <div class="field" style="border-top:none">
+          <label for="cap-in">วงเงิน API สูงสุดต่อเดือน</label>
+          <p class="fhint">เมื่อค่าใช้จ่ายสะสมถึงเพดาน ระบบจะตัดการเรียก LLM อัตโนมัติเพื่อควบคุมต้นทุน</p>
+          <div class="cap-input">
+            <div class="cap-field">
+              <span class="pre">฿</span>
+              <input type="number" id="cap-in" value="7500" min="500" step="500" aria-label="เพดานงบประมาณ">
+              <span class="post">/ เดือน</span>
+            </div>
+            <button class="btn-save" onclick="saveCap()">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              บันทึก
+            </button>
+            <span class="saved-tick" id="cap-saved"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> บันทึกแล้ว</span>
+          </div>
+          <p class="fhint" style="margin-top:14px">💡 ลองตั้งค่าต่ำกว่า ฿3,180 เพื่อดูการแจ้งเตือนเมื่อใช้งานเกินเพดาน</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- model registry (self-managed) -->
+    <div class="card mb-22">
+      <div class="card-h registry-head">
+        <div>
+          <h3><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 3-3 3-3-3 3-3zM5 12l3 3-3 3-3-3 3-3zM19 12l3 3-3 3-3-3 3-3zM12 15l3 3-3 3-3-3 3-3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg> รายการโมเดลที่พร้อมใช้งาน (Model Registry)</h3>
+          <span class="sub">ผู้ดูแลระบบเพิ่ม/แก้ไข/ลบโมเดลได้เอง เมื่อมีโมเดลใหม่ออกมาในอนาคต โดยไม่ต้องแก้ไขโค้ด</span>
+        </div>
+        <button class="btn-add" onclick="openModelModal()">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          เพิ่มโมเดลใหม่
+        </button>
+      </div>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>โมเดล</th><th class="hide-sm">Model ID (OpenRouter)</th><th class="hide-sm">ต้นทุน</th><th>บทบาท</th><th style="text-align:right">จัดการ</th></tr></thead>
+        <tbody id="registry-tbody"></tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- model routing -->
+    <div class="card mb-22">
+      <div class="card-h"><h3><svg viewBox="0 0 24 24" fill="none"><path d="M6 3v6a3 3 0 003 3h6a3 3 0 013 3v6M6 3H4m2 0h2M18 21h-2m2 0h2M4 9h4M16 15h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg> การกำหนดโมเดล (Multi-model Routing) <span class="tor-tag">TOR 5.3.1</span></h3>
+      <span class="sub">เลือกจากรายการในทะเบียนโมเดลด้านบน · เชื่อมต่อผ่าน OpenRouter API</span></div>
+      <div class="model-grid">
+        <div class="model-slot is-default">
+          <div class="ms-head"><b><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h7l-1 8 10-12h-7z" stroke="var(--sky)" stroke-width="1.6" stroke-linejoin="round"/></svg> โมเดลหลัก (Default)</b><span class="pill default">ใช้งานอยู่</span></div>
+          <select class="model-select" id="sel-default"></select>
+          <div class="ms-meta"><div>ต้นทุน<br><b id="def-cost">฿0.38 / 1K</b></div><div>ความหน่วงเฉลี่ย<br><b>0.8s</b></div><div>สถานะ<br><b style="color:var(--leaf)">พร้อมใช้งาน</b></div></div>
+        </div>
+        <div class="model-slot is-fallback">
+          <div class="ms-head"><b><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z" stroke="#7b4bc0" stroke-width="1.6"/></svg> โมเดลสำรอง (Fallback)</b><span class="pill fallback">สแตนด์บาย</span></div>
+          <select class="model-select" id="sel-fallback"></select>
+          <div class="ms-meta"><div>ต้นทุน<br><b id="fb-cost">฿0.21 / 1K</b></div><div>ความหน่วงเฉลี่ย<br><b>0.6s</b></div><div>สถานะ<br><b style="color:var(--sky)">พร้อมสำรอง</b></div></div>
+        </div>
+      </div>
+      <div class="fallback-note">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>เมื่อโมเดลหลักขัดข้องหรือความหน่วงสูงเกินเกณฑ์ ระบบจะสลับไปเรียกโมเดลสำรองโดยอัตโนมัติ เพื่อให้บริการแก่ประชาชนได้อย่างต่อเนื่องไม่มีสะดุด</span>
+      </div>
+    </div>
+
+    <!-- token chart + sessions -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-h"><h3><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> การใช้ Token รายวัน <span class="tor-tag">TOR 5.3.3</span></h3></div>
+        <div class="chart-wrap">
+          <div class="bars" id="token-bars"></div>
+          <div class="legend"><span><span class="sw gpt"></span> GPT-4o (หลัก)</span><span><span class="sw claude"></span> Claude (สำรอง)</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> บันทึก Token รายเซสชัน <span class="tor-tag">TOR 5.3.2</span></h3></div>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Session</th><th>คำถาม</th><th>Token</th><th>โมเดล</th></tr></thead>
+          <tbody id="session-tbody"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ FLOATING CHAT WIDGET ============ -->
+<button class="launcher" id="launcher" onclick="openWidget()" aria-label="เปิดหน้าต่างสนทนา">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 01-9 9 9 9 0 01-4-1l-5 1 1-5a9 9 0 1117-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <span class="badge">1</span>
+</button>
+
+<section class="widget" id="widget" role="dialog" aria-label="TGO AI Assistant">
+  <div class="w-head">
+    <div class="w-avatar"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="#fff" stroke-width="1.6"/><circle cx="9" cy="13" r="1.3" fill="#fff"/><circle cx="15" cy="13" r="1.3" fill="#fff"/><path d="M12 4v3M9 19v2M15 19v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+    <div class="info"><b>TGO AI Assistant</b><small><span class="live"></span> ออนไลน์ · ตอบจากคลังความรู้ อบก.</small></div>
+    <div class="w-actions">
+      <button onclick="resetChat()" title="เริ่มสนทนาใหม่" aria-label="เริ่มสนทนาใหม่"><svg viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9a8 8 0 00-14-3M4 15a8 8 0 0014 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button onclick="closeWidget()" title="ปิด" aria-label="ปิดหน้าต่าง"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+
+  <div class="w-strip">
+    <div class="lang-toggle" role="group" aria-label="เลือกภาษา">
+      <button class="on" data-lang="th" onclick="setLang('th')">ไทย</button>
+      <button data-lang="en" onclick="setLang('en')">EN</button>
+    </div>
+    <div class="quota" id="quota" title="โควตาคำถามต่อเซสชัน">
+      <span id="quota-txt">เหลือ 10 คำถาม</span>
+      <div class="qbar"><div class="qfill" id="qfill" style="width:100%"></div></div>
+    </div>
+  </div>
+
+  <div class="w-body" id="chat-body"></div>
+
+  <div class="w-foot">
+    <div class="quota-warn" id="quota-warn">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span id="quota-warn-txt">เหลืออีก 2 คำถามในเซสชันนี้</span>
+    </div>
+    <div class="w-input">
+      <textarea id="chat-input" rows="1" placeholder="พิมพ์คำถามของคุณที่นี่…" aria-label="พิมพ์คำถาม"></textarea>
+      <button class="send" id="send-btn" onclick="sendMessage()" aria-label="ส่งคำถาม">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="w-note">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.6"/></svg>
+      ไม่ต้องเข้าสู่ระบบ · ไม่จัดเก็บข้อมูลระบุตัวตน (PDPA)
+    </div>
+  </div>
+</section>
+
+<!-- EDIT DOCUMENT (PLAIN TEXT) MODAL -->
+<div class="modal-back edit-modal" id="edit-modal" role="dialog" aria-modal="true" aria-label="แก้ไขเนื้อหาเอกสาร">
+  <div class="modal">
+    <div class="modal-h">
+      <b>แก้ไขเอกสาร (Plain Text)</b>
+      <button onclick="closeEditModal()" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="modal-b">
+      <div class="edit-meta">
+        <div class="em-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="em-info">
+          <input type="text" class="edit-name" id="edit-name" aria-label="ชื่อเอกสาร">
+          <div class="edit-name-hint">ชื่อไฟล์ .txt · แก้ไขได้</div>
+        </div>
+        <select class="edit-cat-sel" id="edit-cat" aria-label="หมวดหมู่"></select>
+      </div>
+      <div class="edit-body">
+        <div class="eb-label">
+          <b><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> เนื้อหาข้อความดิบ (Plain Text)</b>
+          <span class="eb-stat" id="edit-stat">0 ตัวอักษร</span>
+        </div>
+        <textarea class="edit-textarea" id="edit-content" spellcheck="false" aria-label="เนื้อหาเอกสาร" placeholder="เนื้อหาเอกสาร .txt…"></textarea>
+        <div class="edit-reindex-note">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 4v6h6M20 20v-6h-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9a8 8 0 00-14-3M4 15a8 8 0 0014 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span>เมื่อบันทึก ระบบจะแบ่งส่วนข้อมูล (Chunking) และจัดทำ Embedding ใหม่โดยอัตโนมัติ เพื่อให้ AI ใช้เนื้อหาล่าสุดในการตอบคำถาม</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn-cancel" onclick="closeEditModal()">ยกเลิก</button>
+      <button class="btn-save" onclick="saveDocEdit()"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> บันทึกและประมวลผลใหม่</button>
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORY MANAGER MODAL -->
+<div class="modal-back" id="cat-modal" role="dialog" aria-modal="true" aria-label="จัดการหมวดหมู่เอกสาร">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-h">
+      <b>จัดการหมวดหมู่เอกสาร</b>
+      <button onclick="closeCatModal()" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="modal-b">
+      <div class="cat-list" id="cat-list"></div>
+      <div class="cat-add">
+        <input type="text" id="cat-new-name" placeholder="ชื่อหมวดหมู่ใหม่" aria-label="ชื่อหมวดหมู่ใหม่">
+        <div class="swatch-row" id="cat-swatches"></div>
+        <button class="btn-save" onclick="addCategory()" style="padding:11px 15px"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCUMENT PREVIEW MODAL -->
+<div class="modal-back doc-modal" id="doc-modal" role="dialog" aria-modal="true" aria-label="เนื้อหาเอกสารอ้างอิง">
+  <div class="modal">
+    <div class="modal-h">
+      <b>เอกสารอ้างอิง</b>
+      <button onclick="closeDocModal()" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="doc-meta-bar">
+      <div class="dm-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5"/></svg></div>
+      <div class="dm-info"><b id="doc-modal-title">—</b><span id="doc-modal-src">—</span></div>
+    </div>
+    <div class="doc-jump">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>ส่วนที่ไฮไลต์ คือเนื้อหาที่ระบบ RAG ดึงมาใช้ประกอบคำตอบ</span>
+    </div>
+    <div class="modal-b">
+      <div class="doc-content" id="doc-modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-back" id="login-modal" role="dialog" aria-modal="true" aria-label="เข้าสู่ระบบผู้ดูแล">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-h">
+      <b>เข้าสู่ระบบผู้ดูแล</b>
+      <button onclick="closeLogin()" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="login-hero">
+      <div class="lmark"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="#fff" stroke-width="1.8"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#fff" stroke-width="1.8"/></svg></div>
+      <b>เจ้าหน้าที่ อบก.</b>
+      <span>สำหรับจัดการคลังความรู้ โมเดล และงบประมาณ</span>
+    </div>
+    <div class="modal-b" style="padding-top:14px">
+      <div class="mfield">
+        <label for="lg-user">ชื่อผู้ใช้</label>
+        <input type="text" id="lg-user" placeholder="admin" autocomplete="username">
+      </div>
+      <div class="mfield">
+        <label for="lg-pass">รหัสผ่าน</label>
+        <input type="password" id="lg-pass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <div class="login-err" id="login-err"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg> ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+    </div>
+    <div class="demo-cred"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/></svg> ตัวอย่างสำหรับสาธิต — user: admin · pass: tgo2569</div>
+    <div class="modal-f">
+      <button class="btn-cancel" onclick="closeLogin()">ยกเลิก</button>
+      <button class="btn-save" onclick="doLogin()"><svg viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> เข้าสู่ระบบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODEL MODAL -->
+<div class="modal-back" id="model-modal" role="dialog" aria-modal="true" aria-label="เพิ่มหรือแก้ไขโมเดล">
+  <div class="modal">
+    <div class="modal-h">
+      <b id="modal-title">เพิ่มโมเดลใหม่</b>
+      <button onclick="closeModelModal()" aria-label="ปิด"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="modal-b">
+      <div class="mfield">
+        <label for="m-name">ชื่อโมเดล (แสดงผล)</label>
+        <input type="text" id="m-name" placeholder="เช่น GPT-5, Claude Opus 5">
+      </div>
+      <div class="mfield">
+        <label for="m-id">Model ID (ตามที่ OpenRouter กำหนด)</label>
+        <input type="text" id="m-id" placeholder="เช่น openai/gpt-5">
+        <div class="mf-hint">ใช้เรียกผ่าน OpenRouter API โดยตรง</div>
+      </div>
+      <div class="mrow">
+        <div class="mfield">
+          <label for="m-prov">ผู้พัฒนา</label>
+          <select id="m-prov">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="google">Google</option>
+            <option value="meta">Meta</option>
+            <option value="other">อื่น ๆ</option>
+          </select>
+        </div>
+        <div class="mfield">
+          <label for="m-cost">ต้นทุน (บาท / 1K token)</label>
+          <input type="number" id="m-cost" step="0.01" min="0" placeholder="0.38">
+        </div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn-cancel" onclick="closeModelModal()">ยกเลิก</button>
+      <button class="btn-save" onclick="saveModel()"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> บันทึกโมเดล</button>
+    </div>
+  </div>
+</div>
+
+<div class="reindex-toast" id="reindex-toast">
+  <div class="spin" id="toast-spin"></div>
+  <svg id="toast-check" style="display:none" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span id="toast-txt">กำลังจัดทำ Embedding และดัชนีใหม่…</span>
+</div>
+
+<script>
+/* ============ ROLE / AUTH ============ */
+let role='guest'; // 'guest' | 'admin'
+const ADMIN_VIEWS=['admin-docs','admin-cost'];
+
+function renderAuth(){
+  const area=document.getElementById('auth-area');
+  if(role==='admin'){
+    area.innerHTML=`
+      <div class="role-badge"><div class="ravatar admin"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2" stroke="#fff" stroke-width="1.7"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#fff" stroke-width="1.7"/></svg></div><div>ผู้ดูแลระบบ<small>เจ้าหน้าที่ อบก.</small></div></div>
+      <button class="auth-btn logout" onclick="doLogout()"><svg viewBox="0 0 24 24" fill="none"><path d="M9 3H5a2 2 0 00-2 2v14a2 2 0 002 2h4M14 17l5-5-5-5M19 12H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hide-sm">ออกจากระบบ</span></button>`;
+  }else{
+    area.innerHTML=`
+      <div class="role-badge"><div class="ravatar guest"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="#fff" stroke-width="1.7"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></div><div>ประชาชน<small>ไม่ต้องเข้าสู่ระบบ</small></div></div>
+      <button class="auth-btn login" onclick="openLogin()"><svg viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hide-sm">เข้าสู่ระบบผู้ดูแล</span></button>`;
+  }
+  // show/hide admin nav tabs
+  document.querySelectorAll('.nav button[data-admin]').forEach(b=>{b.hidden=(role!=='admin')});
+}
+
+function applyGate(){
+  ADMIN_VIEWS.forEach(v=>{
+    const gate=document.getElementById('gate-'+v.split('-')[1]);
+    const content=document.getElementById('content-'+v.split('-')[1]);
+    const allowed=(role==='admin');
+    if(gate) gate.hidden=allowed;
+    if(content) content.style.display=allowed?'':'none';
+  });
+}
+
+function openLogin(){
+  document.getElementById('login-err').classList.remove('show');
+  document.getElementById('lg-user').value='';
+  document.getElementById('lg-pass').value='';
+  document.getElementById('login-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('lg-user').focus(),200);
+}
+function closeLogin(){document.getElementById('login-modal').classList.remove('open')}
+function doLogin(){
+  const u=document.getElementById('lg-user').value.trim();
+  const p=document.getElementById('lg-pass').value;
+  if(u==='admin'&&p==='tgo2569'){
+    role='admin';
+    closeLogin();
+    renderAuth();applyGate();
+    showModelToast('เข้าสู่ระบบในบทบาทผู้ดูแลระบบแล้ว');
+  }else{
+    document.getElementById('login-err').classList.add('show');
+    document.getElementById('lg-pass').value='';
+  }
+}
+function doLogout(){
+  role='guest';
+  renderAuth();applyGate();
+  // if currently on an admin view, bounce back to public
+  if(document.querySelector('.nav button.active').dataset.view!=='public'){
+    switchView('public');
+  }
+}
+document.getElementById('login-modal').addEventListener('click',e=>{if(e.target.id==='login-modal')closeLogin()});
+document.getElementById('lg-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+
+/* ============ VIEW SWITCHING ============ */
+const navBtns=document.querySelectorAll('.nav button');
+const views={'public':'view-public','admin-docs':'view-admin-docs','admin-cost':'view-admin-cost'};
+function switchView(target){
+  // guard admin views
+  if(ADMIN_VIEWS.includes(target)&&role!=='admin'){
+    openLogin();
+    return;
+  }
+  navBtns.forEach(x=>x.classList.toggle('active',x.dataset.view===target));
+  Object.values(views).forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById(views[target]).classList.add('show');
+  window.scrollTo({top:0});
+}
+navBtns.forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+
+/* ============ CHAT WIDGET ============ */
+const widget=document.getElementById('widget');
+const launcher=document.getElementById('launcher');
+const chatBody=document.getElementById('chat-body');
+const chatInput=document.getElementById('chat-input');
+const sendBtn=document.getElementById('send-btn');
+let lang='th';
+let quota=10, quotaMax=10;
+let busy=false;
+
+const T={
+  th:{
+    greeting:'สวัสดีค่ะ ยินดีต้อนรับสู่ TGO AI Assistant 🌿 พร้อมช่วยตอบข้อมูลด้านคาร์บอนเครดิต มาตรการ T-VER และการลดก๊าซเรือนกระจกค่ะ ลองเลือกคำถามด้านล่างหรือพิมพ์คำถามได้เลย',
+    chips:['คาร์บอนเครดิตคืออะไร','T-VER สมัครอย่างไร','โครงการ LESS ต่างจาก T-VER ยังไง','คำนวณคาร์บอนฟุตพริ้นท์'],
+    quotaTxt:n=>`เหลือ ${n} คำถาม`,
+    warnTxt:n=>`เหลืออีก ${n} คำถามในเซสชันนี้ กรุณาใช้อย่างประหยัด`,
+    limitMsg:'คุณใช้คำถามครบตามโควตาของเซสชันนี้แล้วค่ะ 🙏 เพื่อบริหารการใช้งานอย่างคุ้มค่า กรุณาเริ่มเซสชันใหม่โดยกดปุ่ม "เริ่มสนทนาใหม่" ที่มุมขวาบน',
+    placeholder:'พิมพ์คำถามของคุณที่นี่…',
+    citeLabel:'แหล่งอ้างอิงจากคลังความรู้ อบก.'
+  },
+  en:{
+    greeting:'Hello and welcome to the TGO AI Assistant 🌿 I can answer questions about carbon credits, the T-VER programme, and greenhouse gas reduction. Pick a question below or type your own.',
+    chips:['What is a carbon credit?','How to join T-VER?','LESS vs T-VER?','Calculate carbon footprint'],
+    quotaTxt:n=>`${n} questions left`,
+    warnTxt:n=>`Only ${n} questions left in this session.`,
+    limitMsg:'You have reached the question quota for this session 🙏 Please start a new session using the "New chat" button at the top right.',
+    placeholder:'Type your question here…',
+    citeLabel:'Sources from the TGO knowledge base'
+  }
+};
+
+/* mock answers keyed by intent, each with citations */
+const ANSWERS={
+  th:[
+    {q:['คาร์บอนเครดิต','carbon credit','เครดิต'],
+     a:'<strong>คาร์บอนเครดิต (Carbon Credit)</strong> คือ ปริมาณก๊าซเรือนกระจกที่ลดหรือกักเก็บได้จากการดำเนินโครงการ โดย 1 เครดิต เทียบเท่าการลดก๊าซเรือนกระจก 1 ตันคาร์บอนไดออกไซด์เทียบเท่า (tCO₂eq)<br><br>เครดิตนี้สามารถนำไปซื้อขายในตลาดคาร์บอนภาคสมัครใจ เพื่อชดเชยการปล่อยก๊าซขององค์กรหรือบุคคลได้ ซึ่ง อบก. ทำหน้าที่รับรองและขึ้นทะเบียนเครดิตให้เป็นไปตามมาตรฐาน',
+     c:[{t:'คู่มือคาร์บอนเครดิตภาคสมัครใจ',p:'หน้า 8',f:'.pdf'},{t:'มาตรฐาน T-VER ฉบับปรับปรุง',p:'หน้า 3',f:'.txt'}]},
+    {q:['t-ver','สมัคร','ขึ้นทะเบียน','join'],
+     a:'การเข้าร่วมโครงการ <strong>T-VER</strong> (โครงการลดก๊าซเรือนกระจกภาคสมัครใจตามมาตรฐานของประเทศไทย) มีขั้นตอนหลักดังนี้:<br><br>1. ออกแบบโครงการตามระเบียบวิธีลดก๊าซเรือนกระจก (Methodology) ที่ อบก. รับรอง<br>2. จัดทำเอกสารข้อเสนอโครงการ (PDD)<br>3. ยื่นขอขึ้นทะเบียนโครงการต่อ อบก.<br>4. ทวนสอบผลการลดก๊าซโดยผู้ประเมินภายนอก (VVB)<br>5. ขอรับรองปริมาณคาร์บอนเครดิต',
+     c:[{t:'ขั้นตอนการพัฒนาโครงการ T-VER',p:'หน้า 15',f:'.pdf'},{t:'ระเบียบวิธี T-VER ล่าสุด',p:'หน้า 22',f:'.txt'}]},
+    {q:['less','ต่างจาก','เปรียบเทียบ'],
+     a:'ความแตกต่างหลักระหว่าง <strong>LESS</strong> และ <strong>T-VER</strong>:<br><br>• <strong>LESS</strong> (Low Emission Support Scheme) เป็นการสนับสนุนกิจกรรมลดก๊าซที่ไม่ซับซ้อน เน้นการมอบใบประกาศเพื่อยกย่อง ไม่ได้ออกเป็นคาร์บอนเครดิตซื้อขายได้<br>• <strong>T-VER</strong> เป็นโครงการที่ผ่านการทวนสอบเข้มข้น และออกเป็นคาร์บอนเครดิตที่ซื้อขายได้จริง',
+     c:[{t:'เอกสารเปรียบเทียบ LESS และ T-VER',p:'หน้า 5',f:'.txt'}]},
+    {q:['คำนวณ','ฟุตพริ้นท์','footprint','คาร์บอนฟุต'],
+     a:'การคำนวณ <strong>คาร์บอนฟุตพริ้นท์</strong> ทำได้โดยรวบรวมข้อมูลกิจกรรมที่ก่อให้เกิดการปล่อยก๊าซเรือนกระจก แล้วคูณด้วยค่าการปล่อย (Emission Factor) ตามที่ อบก. เผยแพร่<br><br>แบ่งเป็น 3 ขอบเขต (Scope 1, 2, 3) ครอบคลุมการปล่อยทางตรง การใช้พลังงานไฟฟ้า และห่วงโซ่คุณค่า',
+     c:[{t:'คู่มือคาร์บอนฟุตพริ้นท์องค์กร',p:'หน้า 30',f:'.pdf'},{t:'ค่า Emission Factor อบก. 2566',p:'หน้า 2',f:'.txt'}]}
+  ],
+  en:[
+    {q:['carbon credit','credit'],
+     a:'A <strong>carbon credit</strong> represents the amount of greenhouse gas reduced or removed by a project. One credit equals one tonne of carbon dioxide equivalent (tCO₂eq).<br><br>Credits can be traded in the voluntary carbon market to offset emissions. TGO certifies and registers these credits according to national standards.',
+     c:[{t:'Voluntary Carbon Credit Guide',p:'p.8',f:'.pdf'},{t:'T-VER Standard (Revised)',p:'p.3',f:'.txt'}]},
+    {q:['t-ver','join','register'],
+     a:'To join the <strong>T-VER</strong> programme (Thailand Voluntary Emission Reduction):<br><br>1. Design the project using an approved methodology<br>2. Prepare the Project Design Document (PDD)<br>3. Register with TGO<br>4. Validate reductions via an external VVB<br>5. Request credit certification',
+     c:[{t:'T-VER Project Development Steps',p:'p.15',f:'.pdf'}]},
+    {q:['less','vs','compare','difference'],
+     a:'Key difference between <strong>LESS</strong> and <strong>T-VER</strong>:<br><br>• <strong>LESS</strong> recognises simple reduction activities with a certificate, but issues no tradable credits.<br>• <strong>T-VER</strong> undergoes rigorous validation and issues tradable carbon credits.',
+     c:[{t:'LESS vs T-VER Comparison',p:'p.5',f:'.txt'}]},
+    {q:['footprint','calculate','carbon foot'],
+     a:'A <strong>carbon footprint</strong> is calculated by collecting activity data and multiplying by emission factors published by TGO, across Scope 1, 2 and 3.',
+     c:[{t:'Corporate Carbon Footprint Guide',p:'p.30',f:'.pdf'}]}
+  ]
+};
+
+function setLang(l){
+  if(l===lang) return;
+  lang=l;
+  document.querySelectorAll('.lang-toggle button').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));
+  chatInput.placeholder=quota<=0?(l==='th'?'ครบโควตาเซสชันแล้ว — กดเริ่มใหม่':'Session quota reached — start new'):T[l].placeholder;
+  // refresh greeting only if the user hasn't sent a real question yet
+  const userMsgs=chatBody.querySelectorAll('.msg.user').length;
+  if(userMsgs===0 && !busy) resetChat();
+}
+
+function openWidget(){
+  widget.classList.add('open');
+  launcher.style.display='none';
+  if(!chatBody.children.length) resetChat();
+  setTimeout(()=>chatInput.focus(),300);
+}
+function closeWidget(){widget.classList.remove('open');launcher.style.display='grid'}
+
+function resetChat(){
+  chatBody.innerHTML='';
+  quota=quotaMax;
+  updateQuota();
+  addBot(T[lang].greeting,null,()=>renderChips());
+}
+
+function renderChips(){
+  const wrap=document.createElement('div');
+  wrap.className='chips';
+  T[lang].chips.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='chip';b.textContent=c;
+    b.onclick=()=>{if(!busy&&quota>0){chatInput.value=c;sendMessage()}};
+    wrap.appendChild(b);
+  });
+  chatBody.appendChild(wrap);
+  scrollBottom();
+}
+
+function addUser(text){
+  const m=document.createElement('div');
+  m.className='msg user';
+  m.innerHTML=`<div class="m-avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><div class="bubble">${escapeHtml(text)}</div>`;
+  chatBody.appendChild(m);scrollBottom();
+}
+
+function addBot(html,cites,done){
+  // remove any lingering chips
+  const oldChips=chatBody.querySelector('.chips');if(oldChips)oldChips.remove();
+  const m=document.createElement('div');
+  m.className='msg bot';
+  m.innerHTML=`<div class="m-avatar bot"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><path d="M12 4v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div><div class="bubble"><span class="stream"></span></div>`;
+  chatBody.appendChild(m);
+  const span=m.querySelector('.stream');
+  streamText(span,html,()=>{
+    if(cites) appendCites(m.querySelector('.bubble'),cites);
+    if(done) done();
+    scrollBottom();
+  });
+}
+
+/* streaming effect (Token-by-token) */
+function streamText(el,html,cb){
+  busy=true;sendBtn.disabled=true;
+  const cursor=document.createElement('span');cursor.className='cursor';
+  el.after(cursor);
+  let i=0;
+  const speed=12;
+  (function tick(){
+    if(i<=html.length){
+      // advance safely over html tags
+      let next=html[i];
+      if(next==='<'){const close=html.indexOf('>',i);el.innerHTML=html.slice(0,close+1);i=close+1;}
+      else{el.innerHTML=html.slice(0,i);i++;}
+      scrollBottom();
+      setTimeout(tick,speed);
+    }else{
+      el.innerHTML=html;cursor.remove();busy=false;
+      sendBtn.disabled=(quota<=0);
+      cb&&cb();
+    }
+  })();
+}
+
+/* ===== mock document library (for citation preview) ===== */
+const DOC_LIBRARY={
+  'คู่มือคาร์บอนเครดิตภาคสมัครใจ':{
+    src:'คู่มือคาร์บอนเครดิตภาคสมัครใจ.pdf · หน้า 8',
+    body:`<h4>บทที่ 2 · ความหมายของคาร์บอนเครดิต</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">คาร์บอนเครดิต (Carbon Credit) หมายถึง ปริมาณก๊าซเรือนกระจกที่ลดหรือกักเก็บได้จากการดำเนินโครงการ โดยกำหนดให้ 1 เครดิต เทียบเท่าการลดก๊าซเรือนกระจก 1 ตันคาร์บอนไดออกไซด์เทียบเท่า (tCO₂eq)</p>
+      <p>เครดิตดังกล่าวสามารถนำไปซื้อขายในตลาดคาร์บอนภาคสมัครใจ เพื่อชดเชยการปล่อยก๊าซเรือนกระจกขององค์กรหรือบุคคล ทั้งนี้ องค์การบริหารจัดการก๊าซเรือนกระจก (องค์การมหาชน) ทำหน้าที่รับรองและขึ้นทะเบียนคาร์บอนเครดิตให้เป็นไปตามมาตรฐานที่กำหนด</p>
+      <p>การรับรองคาร์บอนเครดิตต้องผ่านการทวนสอบโดยผู้ประเมินภายนอกที่ขึ้นทะเบียนกับ อบก. เพื่อรับรองว่าปริมาณการลดก๊าซเรือนกระจกเกิดขึ้นจริงและสามารถตรวจสอบย้อนกลับได้</p>`
+  },
+  'มาตรฐาน T-VER ฉบับปรับปรุง':{
+    src:'มาตรฐาน T-VER ฉบับปรับปรุง.txt · หน้า 3',
+    body:`<h4>หมวด 1 · หลักการของโครงการ T-VER</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">โครงการลดก๊าซเรือนกระจกภาคสมัครใจตามมาตรฐานของประเทศไทย (T-VER) เป็นกลไกที่ อบก. พัฒนาขึ้นเพื่อส่งเสริมให้ทุกภาคส่วนมีส่วนร่วมในการลดก๊าซเรือนกระจก และได้รับการรับรองคาร์บอนเครดิตที่นำไปใช้ได้จริง</p>
+      <p>โครงการต้องดำเนินการตามระเบียบวิธีลดก๊าซเรือนกระจก (Methodology) ที่ อบก. ให้การรับรอง โดยครอบคลุมประเภทโครงการด้านพลังงาน การจัดการของเสีย ป่าไม้ และการเกษตร</p>`
+  },
+  'ขั้นตอนการพัฒนาโครงการ T-VER':{
+    src:'ขั้นตอนการพัฒนาโครงการ T-VER.pdf · หน้า 15',
+    body:`<h4>ขั้นตอนการเข้าร่วมโครงการ T-VER</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">ผู้พัฒนาโครงการสามารถเข้าร่วมโครงการ T-VER ได้ตามลำดับขั้นตอนหลัก ดังนี้</p>
+      <ol>
+        <li>ออกแบบโครงการตามระเบียบวิธีลดก๊าซเรือนกระจก (Methodology) ที่ อบก. รับรอง</li>
+        <li>จัดทำเอกสารข้อเสนอโครงการ (Project Design Document — PDD)</li>
+        <li>ยื่นขอขึ้นทะเบียนโครงการต่อ อบก.</li>
+        <li>ทวนสอบผลการลดก๊าซเรือนกระจกโดยผู้ประเมินภายนอก (VVB)</li>
+        <li>ขอรับรองปริมาณคาร์บอนเครดิต</li>
+      </ol>
+      <p>ระยะเวลาการพิจารณาขึ้นทะเบียนโครงการขึ้นอยู่กับความครบถ้วนของเอกสารและประเภทของโครงการ</p>`
+  },
+  'ระเบียบวิธี T-VER ล่าสุด':{
+    src:'ระเบียบวิธี T-VER ล่าสุด.txt · หน้า 22',
+    body:`<h4>ระเบียบวิธีลดก๊าซเรือนกระจก</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">การขอขึ้นทะเบียนโครงการต้องเลือกใช้ระเบียบวิธี (Methodology) ที่สอดคล้องกับประเภทกิจกรรมของโครงการ และเป็นฉบับที่ อบก. ประกาศให้ใช้ล่าสุด</p>
+      <p>เอกสารข้อเสนอโครงการต้องแสดงการคำนวณปริมาณก๊าซเรือนกระจกฐาน (Baseline) และปริมาณที่ลดได้จริง พร้อมแผนการติดตามผล (Monitoring Plan)</p>`
+  },
+  'เอกสารเปรียบเทียบ LESS และ T-VER':{
+    src:'เอกสารเปรียบเทียบ LESS และ T-VER.txt · หน้า 5',
+    body:`<h4>การเปรียบเทียบ LESS และ T-VER</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">LESS (Low Emission Support Scheme) เป็นกลไกสนับสนุนกิจกรรมลดก๊าซเรือนกระจกที่ไม่ซับซ้อน เน้นการมอบใบประกาศเกียรติคุณเพื่อยกย่องผู้ดำเนินกิจกรรม โดยไม่ได้ออกเป็นคาร์บอนเครดิตที่ซื้อขายได้</p>
+      <p class="hl">ในขณะที่ T-VER เป็นโครงการที่ผ่านกระบวนการทวนสอบอย่างเข้มข้น และออกเป็นคาร์บอนเครดิตที่ซื้อขายได้จริงในตลาดคาร์บอน</p>
+      <p>ผู้ดำเนินกิจกรรมสามารถเริ่มจาก LESS เพื่อสร้างความคุ้นเคย ก่อนพัฒนาไปสู่โครงการ T-VER ที่มีมูลค่าเชิงพาณิชย์ได้ในอนาคต</p>`
+  },
+  'คู่มือคาร์บอนฟุตพริ้นท์องค์กร':{
+    src:'คู่มือคาร์บอนฟุตพริ้นท์องค์กร.pdf · หน้า 30',
+    body:`<h4>การคำนวณคาร์บอนฟุตพริ้นท์องค์กร</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">คาร์บอนฟุตพริ้นท์ขององค์กร คำนวณได้จากการรวบรวมข้อมูลกิจกรรมที่ก่อให้เกิดการปล่อยก๊าซเรือนกระจก แล้วคูณด้วยค่าการปล่อย (Emission Factor) ตามที่ อบก. เผยแพร่</p>
+      <p>การประเมินแบ่งออกเป็น 3 ขอบเขต ได้แก่ Scope 1 การปล่อยทางตรงจากแหล่งที่องค์กรควบคุม, Scope 2 การปล่อยทางอ้อมจากการใช้พลังงานไฟฟ้า และ Scope 3 การปล่อยทางอ้อมอื่นตลอดห่วงโซ่คุณค่า</p>`
+  },
+  'ค่า Emission Factor อบก. 2566':{
+    src:'ค่า Emission Factor อบก. 2566.txt · หน้า 2',
+    body:`<h4>ค่าการปล่อยก๊าซเรือนกระจก (Emission Factor)</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span>
+      <p class="hl">ค่า Emission Factor ที่ อบก. เผยแพร่ ใช้สำหรับแปลงปริมาณกิจกรรม เช่น การใช้ไฟฟ้า เชื้อเพลิง หรือวัตถุดิบ ให้เป็นปริมาณก๊าซเรือนกระจกในหน่วย tCO₂eq</p>
+      <p>ผู้จัดทำคาร์บอนฟุตพริ้นท์ต้องเลือกใช้ค่าที่เป็นปัจจุบันและตรงกับบริบทของกิจกรรม เพื่อความถูกต้องของผลการประเมิน</p>`
+  },
+  'Voluntary Carbon Credit Guide':{
+    src:'Voluntary Carbon Credit Guide.pdf · p.8',
+    body:`<h4>Chapter 2 · Definition of a Carbon Credit</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Retrieved by the system</span>
+      <p class="hl">A carbon credit represents the amount of greenhouse gas reduced or removed by a project, where one credit equals one tonne of carbon dioxide equivalent (tCO₂eq).</p>
+      <p>Credits may be traded in the voluntary carbon market to offset the emissions of an organisation or individual. TGO certifies and registers these credits according to national standards.</p>`
+  },
+  'T-VER Standard (Revised)':{
+    src:'T-VER Standard (Revised).txt · p.3',
+    body:`<h4>Section 1 · Principles of the T-VER Programme</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Retrieved by the system</span>
+      <p class="hl">The Thailand Voluntary Emission Reduction Programme (T-VER) is a mechanism developed by TGO to encourage all sectors to reduce greenhouse gas emissions and receive tradable carbon credits.</p>
+      <p>Projects must follow a methodology approved by TGO, covering energy, waste management, forestry and agriculture.</p>`
+  },
+  'T-VER Project Development Steps':{
+    src:'T-VER Project Development Steps.pdf · p.15',
+    body:`<h4>Steps to Join the T-VER Programme</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Retrieved by the system</span>
+      <p class="hl">A project developer can join the T-VER programme through the following main steps:</p>
+      <ol>
+        <li>Design the project using a TGO-approved methodology</li>
+        <li>Prepare the Project Design Document (PDD)</li>
+        <li>Register the project with TGO</li>
+        <li>Validate reductions via an external validation body (VVB)</li>
+        <li>Request certification of carbon credits</li>
+      </ol>`
+  },
+  'LESS vs T-VER Comparison':{
+    src:'LESS vs T-VER Comparison.txt · p.5',
+    body:`<h4>Comparing LESS and T-VER</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Retrieved by the system</span>
+      <p class="hl">LESS (Low Emission Support Scheme) recognises simpler reduction activities with a certificate of appreciation, but does not issue tradable carbon credits.</p>
+      <p class="hl">T-VER, by contrast, undergoes rigorous validation and issues carbon credits that can be traded in the carbon market.</p>`
+  },
+  'Corporate Carbon Footprint Guide':{
+    src:'Corporate Carbon Footprint Guide.pdf · p.30',
+    body:`<h4>Calculating a Corporate Carbon Footprint</h4>
+      <span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Retrieved by the system</span>
+      <p class="hl">A corporate carbon footprint is calculated by collecting activity data and multiplying it by the emission factors published by TGO.</p>
+      <p>The assessment is divided into three scopes: Scope 1 direct emissions, Scope 2 indirect emissions from purchased electricity, and Scope 3 other indirect emissions across the value chain.</p>`
+  }
+};
+function docKeyFromCite(c){
+  // match by title (strip file extension appended in UI)
+  return c.t;
+}
+function openDocModal(title,fallbackSrc){
+  const doc=DOC_LIBRARY[title];
+  document.getElementById('doc-modal-title').textContent=title;
+  document.getElementById('doc-modal-src').textContent=doc?doc.src:(fallbackSrc||'เอกสารจากคลังความรู้ อบก.');
+  document.getElementById('doc-modal-body').innerHTML=doc?doc.body:
+    `<span class="cited-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> ส่วนที่ระบบดึงมาตอบ</span><p class="hl">ระบบดึงเนื้อหาที่เกี่ยวข้องจากเอกสารนี้ในคลังความรู้ของ อบก. มาประกอบการตอบคำถาม (เนื้อหาตัวอย่างสำหรับการสาธิต)</p><p>ในระบบจริง ส่วนนี้จะแสดงข้อความต้นฉบับจากเอกสาร .txt ที่ผ่านการแบ่งส่วน (Chunk) พร้อมไฮไลต์ตำแหน่งที่ตรงกับคำถามมากที่สุด</p>`;
+  document.getElementById('doc-modal').classList.add('open');
+}
+function closeDocModal(){document.getElementById('doc-modal').classList.remove('open')}
+document.getElementById('doc-modal').addEventListener('click',e=>{if(e.target.id==='doc-modal')closeDocModal()});
+
+function appendCites(bubble,cites){
+  const box=document.createElement('div');
+  box.className='cites';
+  const label=document.createElement('div');
+  label.className='ct-label';
+  label.innerHTML=`<svg viewBox="0 0 24 24" fill="none" width="12" height="12"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.7"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="1.7"/></svg>${T[lang].citeLabel}`;
+  box.appendChild(label);
+  cites.forEach(c=>{
+    const a=document.createElement('button');
+    a.type='button';
+    a.className='cite';
+    a.innerHTML=`<span class="ci"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.7"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5"/></svg></span><span><b>${escapeHtml(c.t)}${c.f}</b><span>${escapeHtml(c.p)}</span></span>`;
+    a.onclick=()=>openDocModal(c.t,`${c.t}${c.f} · ${c.p}`);
+    box.appendChild(a);
+  });
+  bubble.appendChild(box);
+}
+
+function matchAnswer(text){
+  const low=text.toLowerCase();
+  const set=ANSWERS[lang];
+  for(const item of set){
+    if(item.q.some(k=>low.includes(k.toLowerCase()))) return item;
+  }
+  // default fallback answer
+  return lang==='th'
+    ? {a:'ขอบคุณสำหรับคำถามค่ะ ระบบได้สืบค้นคลังความรู้ของ อบก. และพบข้อมูลที่เกี่ยวข้อง โดยในระบบจริงคำตอบจะถูกเรียบเรียงจากเอกสารต้นทางพร้อมแสดงแหล่งอ้างอิงเสมอ 🌱',c:[{t:'ฐานความรู้ อบก. (RAG)',p:'เอกสารที่เกี่ยวข้อง',f:'.txt'}]}
+    : {a:'Thank you for your question. The system retrieved relevant context from the TGO knowledge base. In production, answers are composed strictly from source documents with citations. 🌱',c:[{t:'TGO Knowledge Base (RAG)',p:'related docs',f:'.txt'}]};
+}
+
+function sendMessage(){
+  const text=chatInput.value.trim();
+  if(!text||busy) return;
+  if(quota<=0){return}
+  addUser(text);
+  chatInput.value='';autoGrow();
+  quota--;updateQuota();
+  // typing indicator
+  const typing=document.createElement('div');
+  typing.className='msg bot';
+  typing.innerHTML=`<div class="m-avatar bot"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/></svg></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  chatBody.appendChild(typing);scrollBottom();
+  const ans=matchAnswer(text);
+  setTimeout(()=>{
+    typing.remove();
+    addBot(ans.a,ans.c,()=>{
+      if(quota<=0){
+        setTimeout(()=>addBot(T[lang].limitMsg,null,null),400);
+      }
+    });
+  },700);
+}
+
+function updateQuota(){
+  const pct=(quota/quotaMax)*100;
+  document.getElementById('qfill').style.width=pct+'%';
+  document.getElementById('quota-txt').textContent=T[lang].quotaTxt(quota);
+  const q=document.getElementById('quota');
+  q.classList.toggle('low',quota<=4&&quota>2);
+  q.classList.toggle('crit',quota<=2);
+  const warn=document.getElementById('quota-warn');
+  if(quota<=2&&quota>0){
+    warn.classList.add('show');
+    document.getElementById('quota-warn-txt').textContent=T[lang].warnTxt(quota);
+  }else{warn.classList.remove('show')}
+  // disable input at 0
+  chatInput.disabled=quota<=0;
+  sendBtn.disabled=quota<=0;
+  chatInput.placeholder=quota<=0?(lang==='th'?'ครบโควตาเซสชันแล้ว — กดเริ่มใหม่':'Session quota reached — start new'):T[lang].placeholder;
+}
+
+/* ============ HELPERS ============ */
+function scrollBottom(){chatBody.scrollTop=chatBody.scrollHeight}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function autoGrow(){chatInput.style.height='auto';chatInput.style.height=Math.min(chatInput.scrollHeight,90)+'px'}
+chatInput.addEventListener('input',autoGrow);
+chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(document.getElementById('edit-modal').classList.contains('open')){closeEditModal();return}
+    if(document.getElementById('doc-modal').classList.contains('open')){closeDocModal();return}
+    if(document.getElementById('cat-modal').classList.contains('open')){closeCatModal();return}
+    if(document.getElementById('model-modal').classList.contains('open')){closeModelModal();return}
+    if(document.getElementById('login-modal').classList.contains('open')){closeLogin();return}
+    if(widget.classList.contains('open'))closeWidget();
+  }
+});
+
+/* ============ ADMIN: DOC MANAGER (5.2) ============ */
+/* ค่าพารามิเตอร์ RAG (แสดงบน pipeline diagram: Chunk 512 · Overlap 64) */
+const CHUNK_SIZE=512, CHUNK_OVERLAP=64;
+/* คำนวณจำนวน chunk จากความยาวเนื้อหาจริง (sliding window) */
+function calcChunks(content){
+  const len=(content||'').trim().length;
+  if(len===0) return 0;
+  const step=CHUNK_SIZE-CHUNK_OVERLAP;
+  return Math.max(1,Math.ceil((len-CHUNK_OVERLAP)/step));
+}
+function contentStats(content){
+  const c=content||'';
+  return {chars:c.length,lines:c?c.split('\n').length:0,chunks:calcChunks(c)};
+}
+function fmtBytes(chars){
+  // จำลองขนาดไฟล์จากจำนวนตัวอักษร (UTF-8 ไทย ~3 bytes/char)
+  const bytes=chars*3;
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1024*1024) return (bytes/1024).toFixed(0)+' KB';
+  return (bytes/1024/1024).toFixed(1)+' MB';
+}
+const CAT_COLORS=['#1a9c5b','#1789c4','#7b4bc0','#d98c15','#c0392b','#0f5132','#e0559a','#5a6c7d'];
+let categories=[
+  {id:'tver',name:'T-VER',color:'#1a9c5b'},
+  {id:'credit',name:'คาร์บอนเครดิต',color:'#1789c4'},
+  {id:'footprint',name:'คาร์บอนฟุตพริ้นท์',color:'#7b4bc0'},
+  {id:'factor',name:'ข้อมูลอ้างอิง',color:'#d98c15'}
+];
+let docs=[
+  {name:'คู่มือ T-VER ฉบับปรับปรุง 2566',date:'12 ก.ค. 2569',status:'active',cat:'tver',content:`โครงการลดก๊าซเรือนกระจกภาคสมัครใจตามมาตรฐานของประเทศไทย (T-VER)
+
+บทที่ 1 หลักการและเหตุผล
+T-VER เป็นกลไกที่องค์การบริหารจัดการก๊าซเรือนกระจก (องค์การมหาชน) หรือ อบก. พัฒนาขึ้นเพื่อส่งเสริมและสนับสนุนให้ทุกภาคส่วน ทั้งภาครัฐ ภาคเอกชน และประชาชนทั่วไป มีส่วนร่วมในการลดก๊าซเรือนกระจกภายในประเทศ โดยผู้พัฒนาโครงการที่ผ่านการรับรองจะได้รับคาร์บอนเครดิตที่สามารถนำไปใช้หรือซื้อขายได้จริงในตลาดคาร์บอนภาคสมัครใจ
+
+บทที่ 2 ประเภทโครงการที่รองรับ
+โครงการ T-VER ครอบคลุมกิจกรรมลดก๊าซเรือนกระจกหลายประเภท ได้แก่ การเพิ่มประสิทธิภาพพลังงาน การผลิตพลังงานหมุนเวียน การจัดการของเสีย การจัดการน้ำเสีย การปลูกและฟื้นฟูป่า ตลอดจนการเกษตรที่ลดการปล่อยก๊าซเรือนกระจก
+
+บทที่ 3 ขั้นตอนการเข้าร่วมโครงการ
+1. ออกแบบโครงการตามระเบียบวิธีลดก๊าซเรือนกระจก (Methodology) ที่ อบก. ให้การรับรอง
+2. จัดทำเอกสารข้อเสนอโครงการ (Project Design Document — PDD) ที่แสดงการคำนวณปริมาณก๊าซเรือนกระจกฐาน (Baseline) และปริมาณที่คาดว่าจะลดได้
+3. ยื่นขอขึ้นทะเบียนโครงการต่อ อบก. พร้อมเอกสารประกอบครบถ้วน
+4. ทวนสอบผลการลดก๊าซเรือนกระจกโดยผู้ประเมินภายนอกที่ขึ้นทะเบียน (Validation and Verification Body — VVB)
+5. ยื่นขอรับรองปริมาณคาร์บอนเครดิตตามผลการดำเนินงานจริง
+
+บทที่ 4 การติดตามและรายงานผล
+ผู้พัฒนาโครงการต้องจัดทำแผนการติดตามผล (Monitoring Plan) และรายงานผลการดำเนินงานตามรอบระยะเวลาที่กำหนด เพื่อให้การรับรองคาร์บอนเครดิตมีความโปร่งใสและตรวจสอบย้อนกลับได้`},
+  {name:'มาตรฐานคาร์บอนเครดิตภาคสมัครใจ',date:'10 ก.ค. 2569',status:'active',cat:'credit',content:`ความหมายและหลักการของคาร์บอนเครดิต
+
+1. นิยาม
+คาร์บอนเครดิต (Carbon Credit) หมายถึง ปริมาณก๊าซเรือนกระจกที่ลดหรือกักเก็บได้จากการดำเนินโครงการลดก๊าซเรือนกระจก โดยกำหนดให้ 1 เครดิต เทียบเท่าการลดก๊าซเรือนกระจก 1 ตันคาร์บอนไดออกไซด์เทียบเท่า (tCO2eq)
+
+2. การนำไปใช้ประโยชน์
+เครดิตดังกล่าวสามารถนำไปซื้อขายในตลาดคาร์บอนภาคสมัครใจ เพื่อชดเชยการปล่อยก๊าซเรือนกระจกขององค์กรหรือบุคคล อันเป็นการสนับสนุนเป้าหมายความเป็นกลางทางคาร์บอน (Carbon Neutrality) และการปล่อยก๊าซเรือนกระจกสุทธิเป็นศูนย์ (Net Zero)
+
+3. บทบาทของ อบก.
+องค์การบริหารจัดการก๊าซเรือนกระจก ทำหน้าที่รับรองและขึ้นทะเบียนคาร์บอนเครดิตให้เป็นไปตามมาตรฐานที่กำหนด การรับรองต้องผ่านการทวนสอบโดยผู้ประเมินภายนอก เพื่อรับรองว่าปริมาณการลดก๊าซเรือนกระจกเกิดขึ้นจริง เพิ่มเติมจากกรณีฐาน และสามารถตรวจสอบย้อนกลับได้
+
+4. หลักการสำคัญ
+คาร์บอนเครดิตที่น่าเชื่อถือต้องมีคุณสมบัติ ได้แก่ ความเป็นส่วนเพิ่ม (Additionality) ความถาวร (Permanence) การวัดผลได้ (Measurable) และการหลีกเลี่ยงการนับซ้ำ (No Double Counting)`},
+  {name:'ระเบียบวิธีลดก๊าซเรือนกระจก (Methodology)',date:'8 ก.ค. 2569',status:'active',cat:'tver',content:`ระเบียบวิธีลดก๊าซเรือนกระจก (Methodology)
+
+1. ความสำคัญของระเบียบวิธี
+การขอขึ้นทะเบียนโครงการต้องเลือกใช้ระเบียบวิธีที่สอดคล้องกับประเภทกิจกรรมของโครงการ และเป็นฉบับที่ อบก. ประกาศให้ใช้ล่าสุด ระเบียบวิธีจะกำหนดขอบเขต วิธีการคำนวณ และเงื่อนไขในการรับรองปริมาณก๊าซเรือนกระจกที่ลดได้
+
+2. องค์ประกอบของการคำนวณ
+เอกสารข้อเสนอโครงการต้องแสดงการคำนวณปริมาณก๊าซเรือนกระจกฐาน (Baseline Emission) ปริมาณก๊าซเรือนกระจกจากการดำเนินโครงการ (Project Emission) และการรั่วไหล (Leakage) เพื่อคำนวณปริมาณการลดสุทธิที่แท้จริง
+
+3. แผนการติดตามผล
+โครงการต้องจัดทำแผนการติดตามผล (Monitoring Plan) ที่ระบุพารามิเตอร์ที่ต้องเก็บข้อมูล ความถี่ในการวัด และวิธีการควบคุมคุณภาพข้อมูล เพื่อให้การรายงานผลมีความแม่นยำ
+
+4. การปรับปรุงระเบียบวิธี
+อบก. มีการทบทวนและปรับปรุงระเบียบวิธีอย่างสม่ำเสมอ เพื่อให้สอดคล้องกับหลักวิชาการและแนวปฏิบัติสากลที่เปลี่ยนแปลงไป`},
+  {name:'ค่า Emission Factor อบก. ปี 2566',date:'5 ก.ค. 2569',status:'active',cat:'factor',content:`ค่าการปล่อยก๊าซเรือนกระจก (Emission Factor)
+
+1. นิยาม
+ค่า Emission Factor คือค่าสัมประสิทธิ์ที่ใช้แปลงปริมาณกิจกรรม เช่น การใช้ไฟฟ้า การใช้เชื้อเพลิง หรือการใช้วัตถุดิบ ให้เป็นปริมาณก๊าซเรือนกระจกในหน่วยตันคาร์บอนไดออกไซด์เทียบเท่า (tCO2eq)
+
+2. การเลือกใช้ค่า
+ผู้จัดทำคาร์บอนฟุตพริ้นท์ต้องเลือกใช้ค่าที่เป็นปัจจุบันและตรงกับบริบทของกิจกรรมมากที่สุด โดย อบก. เผยแพร่ค่า Emission Factor ที่อ้างอิงข้อมูลภายในประเทศเป็นหลัก
+
+3. ตัวอย่างการใช้งาน
+กรณีการใช้ไฟฟ้าจากระบบสายส่ง ผู้ประเมินจะนำหน่วยการใช้ไฟฟ้า (kWh) คูณด้วยค่า Emission Factor ของระบบผลิตไฟฟ้า เพื่อคำนวณปริมาณการปล่อยก๊าซเรือนกระจกทางอ้อมใน Scope 2`},
+  {name:'คู่มือคาร์บอนฟุตพริ้นท์องค์กร',date:'2 ก.ค. 2569',status:'active',cat:'footprint',content:`การคำนวณคาร์บอนฟุตพริ้นท์องค์กร (Carbon Footprint for Organization)
+
+1. หลักการ
+คาร์บอนฟุตพริ้นท์ขององค์กร คำนวณได้จากการรวบรวมข้อมูลกิจกรรมที่ก่อให้เกิดการปล่อยก๊าซเรือนกระจกภายในองค์กร แล้วคูณด้วยค่าการปล่อย (Emission Factor) ที่เหมาะสม
+
+2. การแบ่งขอบเขต (Scope)
+- Scope 1 การปล่อยก๊าซเรือนกระจกทางตรงจากแหล่งที่องค์กรเป็นเจ้าของหรือควบคุม เช่น การเผาไหม้เชื้อเพลิงในยานพาหนะและเครื่องจักร
+- Scope 2 การปล่อยทางอ้อมจากการใช้พลังงานไฟฟ้า ความร้อน หรือไอน้ำที่ซื้อมาจากภายนอก
+- Scope 3 การปล่อยทางอ้อมอื่นตลอดห่วงโซ่คุณค่า เช่น การเดินทางของพนักงาน การขนส่งสินค้า และการจัดการของเสีย
+
+3. ขั้นตอนการจัดทำ
+เริ่มจากกำหนดขอบเขตองค์กร รวบรวมข้อมูลกิจกรรม เลือกค่า Emission Factor คำนวณปริมาณการปล่อย และจัดทำรายงานเพื่อขอการทวนสอบและรับรองผล
+
+4. ประโยชน์
+ช่วยให้องค์กรทราบแหล่งปล่อยก๊าซเรือนกระจกที่สำคัญ และวางแผนลดการปล่อยได้อย่างมีประสิทธิภาพ`},
+  {name:'เอกสารเปรียบเทียบ LESS และ T-VER',date:'28 มิ.ย. 2569',status:'active',cat:'tver',content:`การเปรียบเทียบโครงการ LESS และ T-VER
+
+1. โครงการ LESS
+LESS (Low Emission Support Scheme) เป็นกลไกสนับสนุนกิจกรรมลดก๊าซเรือนกระจกที่ไม่ซับซ้อน มุ่งเน้นการสร้างความตระหนักและการมีส่วนร่วม โดยมอบใบประกาศเกียรติคุณเพื่อยกย่องผู้ดำเนินกิจกรรม แต่ไม่ได้ออกเป็นคาร์บอนเครดิตที่ซื้อขายได้
+
+2. โครงการ T-VER
+T-VER เป็นโครงการที่ผ่านกระบวนการทวนสอบอย่างเข้มข้นตามระเบียบวิธีที่ อบก. รับรอง และออกเป็นคาร์บอนเครดิตที่ซื้อขายได้จริงในตลาดคาร์บอน
+
+3. แนวทางการเลือกใช้
+ผู้ดำเนินกิจกรรมสามารถเริ่มต้นจาก LESS เพื่อสร้างความคุ้นเคยกับการลดก๊าซเรือนกระจก ก่อนพัฒนาไปสู่โครงการ T-VER ที่มีมูลค่าเชิงพาณิชย์และความน่าเชื่อถือสูงขึ้นในอนาคต`}
+];
+/* ผูก chunks + size จากเนื้อหาจริงตั้งแต่ต้น */
+docs.forEach(d=>{const s=contentStats(d.content);d.chunks=s.chunks;d.size='.txt · '+fmtBytes(s.chars)});
+let docSearch='';
+let activeCat='all';
+
+function catById(id){return categories.find(c=>c.id===id)}
+function catBadge(id){
+  const c=catById(id);
+  if(!c) return '<span class="cat-badge" style="opacity:.6">ไม่ระบุ</span>';
+  return `<span class="cat-badge"><span class="cdot" style="background:${c.color}"></span>${escapeHtml(c.name)}</span>`;
+}
+
+function filteredDocs(){
+  return docs.filter(d=>{
+    const matchCat=(activeCat==='all'||d.cat===activeCat);
+    const matchSearch=(!docSearch||d.name.toLowerCase().includes(docSearch.toLowerCase()));
+    return matchCat&&matchSearch;
+  });
+}
+
+function renderCatChips(){
+  const wrap=document.getElementById('cat-chips');
+  let html=`<button class="cat-chip ${activeCat==='all'?'active':''}" onclick="setCat('all')">ทั้งหมด <span class="cnt">${docs.length}</span></button>`;
+  categories.forEach(c=>{
+    const n=docs.filter(d=>d.cat===c.id).length;
+    html+=`<button class="cat-chip ${activeCat===c.id?'active':''}" onclick="setCat('${c.id}')"><span class="cdot" style="width:8px;height:8px;border-radius:50%;background:${c.color}"></span>${escapeHtml(c.name)} <span class="cnt">${n}</span></button>`;
+  });
+  wrap.innerHTML=html;
+}
+function setCat(id){activeCat=id;renderCatChips();renderDocs()}
+
+function renderDocs(){
+  const tb=document.getElementById('doc-tbody');
+  const list=filteredDocs();
+  if(!list.length){
+    tb.innerHTML=`<tr><td colspan="6"><div class="no-results"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b>ไม่พบเอกสาร</b><span>${docSearch?'ลองปรับคำค้นหา':'ยังไม่มีเอกสารในหมวดหมู่นี้'}</span></div></td></tr>`;
+    document.getElementById('kb-docs').innerHTML=docs.length+' <small>ไฟล์</small>';
+    updateKbMetrics();
+    return;
+  }
+  tb.innerHTML=list.map(d=>{
+    const realIdx=docs.indexOf(d);
+    return `<tr>
+      <td><div class="doc-name"><div class="doc-ic"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.6"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.5"/></svg></div><div><b>${escapeHtml(d.name)}</b><span>${d.size}</span></div></div></td>
+      <td>${catBadge(d.cat)}</td>
+      <td class="hide-sm mono">${d.chunks}</td>
+      <td class="hide-sm">${d.date}</td>
+      <td>${d.status==='processing'?'<span class="pill processing">กำลังประมวลผล</span>':'<span class="pill active">พร้อมใช้</span>'}</td>
+      <td><div class="row-act" style="justify-content:flex-end">
+        <button title="แก้ไขชื่อเอกสาร" aria-label="แก้ไข" onclick="editDoc(${realIdx})"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4L18 10l-4-4L4 16z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 5l4 4" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button class="del" title="ลบ" aria-label="ลบ" onclick="deleteDoc(${realIdx})"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('kb-docs').innerHTML=docs.length+' <small>ไฟล์</small>';
+  updateKbMetrics();
+}
+function updateKbMetrics(){
+  const totalChunks=docs.reduce((s,d)=>s+(typeof d.chunks==='number'?d.chunks:0),0);
+  const totalChars=docs.reduce((s,d)=>s+((d.content||'').length),0);
+  const cEl=document.getElementById('kb-chunks');
+  if(cEl) cEl.innerHTML=totalChunks.toLocaleString()+' <small></small>';
+  const vEl=document.getElementById('kb-vectors');
+  if(vEl) vEl.innerHTML=totalChunks.toLocaleString()+' <small>· 1536D</small>';
+  const pEl=document.getElementById('kb-pages');
+  if(pEl) pEl.textContent='รวม '+totalChars.toLocaleString()+' ตัวอักษร';
+}
+
+/* search */
+const docSearchInput=document.getElementById('doc-search');
+docSearchInput.addEventListener('input',e=>{
+  docSearch=e.target.value;
+  document.getElementById('doc-search-wrap').classList.toggle('has-val',!!docSearch);
+  renderDocs();
+});
+function clearDocSearch(){
+  docSearch='';docSearchInput.value='';
+  document.getElementById('doc-search-wrap').classList.remove('has-val');
+  renderDocs();docSearchInput.focus();
+}
+
+/* ===== ดาวน์โหลดเทมเพลต Plain Text (.txt) ที่ใช้งานได้จริง ===== */
+function downloadTemplate(){
+  const tpl=[
+'==============================================================',
+'  เทมเพลตเอกสารสำหรับระบบ RAG — TGO AI Assistant',
+'  องค์การบริหารจัดการก๊าซเรือนกระจก (องค์การมหาชน)',
+'==============================================================',
+'',
+'คำแนะนำการใช้งาน (ลบส่วนนี้ออกก่อนอัปโหลดจริง):',
+'- บันทึกไฟล์เป็นนามสกุล .txt และเข้ารหัสแบบ UTF-8 เท่านั้น',
+'- ใช้ข้อความล้วน หลีกเลี่ยงตาราง รูปภาพ หรือการจัดรูปแบบซับซ้อน',
+'- แบ่งเนื้อหาเป็นหัวข้อย่อยที่มีใจความสมบูรณ์ในตัวเอง',
+'  เพื่อให้ระบบแบ่งส่วน (Chunking) ได้อย่างแม่นยำ',
+'- เว้นบรรทัดว่าง 1 บรรทัดระหว่างแต่ละหัวข้อ',
+'- 1 หัวข้อควรมีความยาวประมาณ 300-500 ตัวอักษร',
+'',
+'--------------------------------------------------------------',
+'ชื่อเอกสาร: [ระบุชื่อเอกสาร]',
+'หมวดหมู่: [เช่น T-VER / คาร์บอนเครดิต / คาร์บอนฟุตพริ้นท์]',
+'วันที่ปรับปรุง: [วว/ดด/ปปปป]',
+'แหล่งที่มา: [ระบุเอกสารต้นฉบับ เช่น คู่มือ T-VER หน้า 12]',
+'--------------------------------------------------------------',
+'',
+'หัวข้อที่ 1: [ชื่อหัวข้อ]',
+'[เนื้อหาของหัวข้อ เขียนเป็นข้อความล้วนที่มีใจความสมบูรณ์',
+'อธิบายแนวคิดหรือประเด็นให้ครบถ้วนภายในหัวข้อเดียว เพื่อให้',
+'ระบบสืบค้น (Retrieval) จับบริบทได้ตรงกับคำถามของผู้ใช้]',
+'',
+'หัวข้อที่ 2: [ชื่อหัวข้อ]',
+'[เนื้อหาของหัวข้อ...]',
+'',
+'หัวข้อที่ 3: [ชื่อหัวข้อ]',
+'[เนื้อหาของหัวข้อ...]',
+'',
+'==============================================================',
+'  จบเทมเพลต — ตรวจสอบการเข้ารหัส UTF-8 ก่อนอัปโหลด',
+'=============================================================='
+  ].join('\r\n');
+
+  // นำหน้าด้วย BOM เพื่อให้โปรแกรมบน Windows อ่านภาษาไทย UTF-8 ได้ถูกต้อง
+  const blob=new Blob(['\ufeff'+tpl],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='TGO_RAG_Document_Template.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  showModelToast('ดาวน์โหลดเทมเพลต .txt เรียบร้อย');
+}
+
+function deleteDoc(i){
+  docs.splice(i,1);
+  renderCatChips();renderDocs();
+  showToast(true);
+}
+let editingDocIdx=null;
+function editDoc(i){
+  editingDocIdx=i;
+  const d=docs[i];
+  document.getElementById('edit-name').value=d.name;
+  const content=d.content||'';
+  document.getElementById('edit-content').value=content;
+  updateEditStat();
+  // populate category select
+  const sel=document.getElementById('edit-cat');
+  sel.innerHTML=categories.map(c=>`<option value="${c.id}" ${c.id===d.cat?'selected':''}>${escapeHtml(c.name)}</option>`).join('');
+  document.getElementById('edit-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('edit-content').focus(),200);
+}
+function updateEditStat(){
+  const v=document.getElementById('edit-content').value;
+  const st=contentStats(v);
+  document.getElementById('edit-stat').textContent=`${st.chars.toLocaleString()} ตัวอักษร · ${st.lines} บรรทัด · ~${st.chunks} chunks`;
+}
+document.getElementById('edit-content').addEventListener('input',updateEditStat);
+function closeEditModal(){document.getElementById('edit-modal').classList.remove('open');editingDocIdx=null}
+document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target.id==='edit-modal')closeEditModal()});
+function saveDocEdit(){
+  if(editingDocIdx===null) return;
+  const d=docs[editingDocIdx];
+  const name=document.getElementById('edit-name').value.trim();
+  const content=document.getElementById('edit-content').value;
+  if(!name){document.getElementById('edit-name').style.borderColor='var(--danger)';return}
+  document.getElementById('edit-name').style.borderColor='';
+  d.name=name;
+  d.content=content;
+  d.cat=document.getElementById('edit-cat').value;
+  d.date='วันนี้';
+  const st=contentStats(content);
+  d.chunks=st.chunks;
+  d.size='.txt · '+fmtBytes(st.chars);
+  closeEditModal();
+  renderCatChips();renderDocs();
+  showToast(true);
+}
+
+/* ===== category management ===== */
+let newCatColor=CAT_COLORS[0];
+function openCatModal(){
+  renderCatList();renderSwatches();
+  document.getElementById('cat-new-name').value='';
+  document.getElementById('cat-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('cat-new-name').focus(),200);
+}
+function closeCatModal(){document.getElementById('cat-modal').classList.remove('open')}
+document.getElementById('cat-modal').addEventListener('click',e=>{if(e.target.id==='cat-modal')closeCatModal()});
+document.getElementById('cat-new-name').addEventListener('keydown',e=>{if(e.key==='Enter')addCategory()});
+
+function renderCatList(){
+  const el=document.getElementById('cat-list');
+  el.innerHTML=categories.map(c=>{
+    const use=docs.filter(d=>d.cat===c.id).length;
+    return `<div class="cat-row">
+      <span class="cdot" style="background:${c.color}"></span>
+      <span class="cname">${escapeHtml(c.name)}</span>
+      <span class="cuse">${use} เอกสาร</span>
+      <button class="cdel" title="${use?'มีเอกสารใช้อยู่ ลบไม่ได้':'ลบหมวดหมู่'}" ${use?'disabled':''} onclick="deleteCategory('${c.id}')" aria-label="ลบหมวดหมู่"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>`;
+  }).join('');
+}
+function renderSwatches(){
+  document.getElementById('cat-swatches').innerHTML=CAT_COLORS.map(col=>
+    `<span class="swatch ${col===newCatColor?'sel':''}" style="background:${col}" onclick="pickColor('${col}')" role="button" aria-label="เลือกสี"></span>`
+  ).join('');
+}
+function pickColor(col){newCatColor=col;renderSwatches()}
+function addCategory(){
+  const name=document.getElementById('cat-new-name').value.trim();
+  if(!name){document.getElementById('cat-new-name').style.borderColor='var(--danger)';return}
+  document.getElementById('cat-new-name').style.borderColor='';
+  categories.push({id:'cat-'+Date.now(),name,color:newCatColor});
+  document.getElementById('cat-new-name').value='';
+  newCatColor=CAT_COLORS[0];
+  renderCatList();renderSwatches();renderCatChips();
+}
+function deleteCategory(id){
+  if(docs.some(d=>d.cat===id)) return; // guard
+  categories=categories.filter(c=>c.id!==id);
+  if(activeCat===id) activeCat='all';
+  renderCatList();renderCatChips();renderDocs();
+}
+let toastTimers=[];
+function clearToastTimers(){toastTimers.forEach(clearTimeout);toastTimers=[]}
+function showToast(reindex){
+  clearToastTimers();
+  const t=document.getElementById('reindex-toast');
+  const spin=document.getElementById('toast-spin');
+  const check=document.getElementById('toast-check');
+  const txt=document.getElementById('toast-txt');
+  spin.style.display='block';check.style.display='none';
+  txt.textContent='กำลังจัดทำ Embedding และดัชนีใหม่…';
+  t.classList.add('show');
+  toastTimers.push(setTimeout(()=>{
+    spin.style.display='none';check.style.display='block';
+    txt.textContent='อัปเดต Vector Database เรียบร้อย';
+    toastTimers.push(setTimeout(()=>t.classList.remove('show'),1800));
+  },1600));
+}
+// dropzone
+const dz=document.getElementById('dropzone');
+let uploadCount=0;
+function simulateUpload(){
+  clearToastTimers();
+  uploadCount++;
+  const defCat=(activeCat!=='all')?activeCat:(categories[0]?categories[0].id:null);
+  const newContent=`เอกสารใหม่ ${uploadCount} — มาตรการลดก๊าซเรือนกระจกฉบับล่าสุด\n\nเนื้อหาเอกสารที่อัปโหลดเข้าสู่คลังความรู้ของ อบก. (ตัวอย่างสำหรับการสาธิต)\n\nเจ้าหน้าที่สามารถกดปุ่มดินสอเพื่อตรวจสอบและแก้ไขเนื้อหา Plain Text นี้ได้ภายหลัง ระบบจะแบ่งส่วนข้อมูลและจัดทำ Embedding ใหม่โดยอัตโนมัติทุกครั้งที่บันทึก`;
+  const st=contentStats(newContent);
+  docs.unshift({name:`เอกสารใหม่ ${uploadCount} — มาตรการล่าสุด`,size:'.txt · '+fmtBytes(st.chars),chunks:'—',date:'วันนี้',status:'processing',cat:defCat,content:newContent});
+  renderCatChips();renderDocs();
+  const t=document.getElementById('reindex-toast');
+  const spin=document.getElementById('toast-spin');const check=document.getElementById('toast-check');const txt=document.getElementById('toast-txt');
+  spin.style.display='block';check.style.display='none';
+  txt.textContent='กำลังแบ่งส่วนข้อมูลและจัดทำ Embedding…';
+  t.classList.add('show');
+  toastTimers.push(setTimeout(()=>{
+    const nd=docs.find(d=>d.status==='processing');
+    if(nd){nd.status='active';nd.chunks=contentStats(nd.content).chunks}
+    renderCatChips();renderDocs();
+    spin.style.display='none';check.style.display='block';
+    txt.textContent='เพิ่มเอกสารเข้าคลังความรู้เรียบร้อย';
+    toastTimers.push(setTimeout(()=>t.classList.remove('show'),1800));
+  },2000));
+}
+dz.addEventListener('click',simulateUpload);
+dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();simulateUpload()}});
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');simulateUpload()});
+
+/* ============ ADMIN: COST (5.3) ============ */
+// token chart
+const tokenData=[
+  {d:'จ.',gpt:62,claude:8},{d:'อ.',gpt:78,claude:12},{d:'พ.',gpt:55,claude:6},
+  {d:'พฤ.',gpt:90,claude:22},{d:'ศ.',gpt:72,claude:10},{d:'ส.',gpt:40,claude:5},{d:'อา.',gpt:34,claude:4}
+];
+function renderChart(){
+  const max=Math.max(...tokenData.map(d=>d.gpt+d.claude));
+  document.getElementById('token-bars').innerHTML=tokenData.map(d=>`
+    <div class="bar-col">
+      <div class="bar-stack" title="${d.d}: ${d.gpt+d.claude}K token">
+        <div class="bseg claude" style="height:${d.claude/max*100}%"></div>
+        <div class="bseg gpt" style="height:${d.gpt/max*100}%"></div>
+      </div>
+      <span class="bar-x">${d.d}</span>
+    </div>`).join('');
+}
+// sessions
+const sessions=[
+  {id:'#S-4821',q:8,tok:'12,400',model:'GPT-4o'},
+  {id:'#S-4820',q:5,tok:'7,850',model:'GPT-4o'},
+  {id:'#S-4819',q:10,tok:'18,200',model:'Claude'},
+  {id:'#S-4818',q:3,tok:'4,100',model:'GPT-4o'},
+  {id:'#S-4817',q:7,tok:'11,050',model:'GPT-4o'}
+];
+function renderSessions(){
+  document.getElementById('session-tbody').innerHTML=sessions.map(s=>`
+    <tr><td class="mono">${s.id}</td><td>${s.q}</td><td class="mono">${s.tok}</td>
+    <td><span class="pill ${s.model==='Claude'?'fallback':'default'}">${s.model}</span></td></tr>`).join('');
+}
+// budget cap
+let costUsed=3180;
+function saveCap(){
+  const cap=parseInt(document.getElementById('cap-in').value)||7500;
+  const pct=Math.min(costUsed/cap*100,100);
+  const bar=document.getElementById('bud-bar');
+  bar.style.width=pct+'%';
+  document.getElementById('bud-cap-lbl').textContent='฿'+cap.toLocaleString();
+  document.getElementById('bud-cap-end').textContent='฿'+cap.toLocaleString();
+  document.getElementById('bud-pct').textContent=Math.round(pct)+'% ของเพดาน';
+  bar.classList.remove('warn','crit');
+  const alert=document.getElementById('bud-alert');
+  const atxt=document.getElementById('bud-alert-txt');
+  if(pct>=100){
+    bar.classList.add('crit');alert.className='budget-alert warn';
+    atxt.textContent='⚠ ค่าใช้จ่ายถึงเพดานที่กำหนดแล้ว — ระบบตัดการเรียก LLM อัตโนมัติเพื่อควบคุมต้นทุน';
+  }else if(pct>=80){
+    bar.classList.add('warn');alert.className='budget-alert warn';
+    atxt.textContent='⚠ การใช้งานถึง '+Math.round(pct)+'% ของเพดานแล้ว — ระบบแจ้งเตือนผู้ดูแลระบบ';
+  }else{
+    alert.className='budget-alert ok';
+    atxt.textContent='การใช้งานอยู่ในเกณฑ์ปกติ · ระบบจะแจ้งเตือนเมื่อถึง 80% และตัดการทำงานอัตโนมัติเมื่อชนเพดาน';
+  }
+  const tick=document.getElementById('cap-saved');
+  tick.classList.add('show');setTimeout(()=>tick.classList.remove('show'),2000);
+}
+/* ===== MODEL REGISTRY (self-managed) ===== */
+const provMeta={
+  openai:{label:'OpenAI',cls:'prov-openai',abbr:'AI'},
+  anthropic:{label:'Anthropic',cls:'prov-anthropic',abbr:'AN'},
+  google:{label:'Google',cls:'prov-google',abbr:'G'},
+  meta:{label:'Meta',cls:'prov-meta',abbr:'M'},
+  other:{label:'อื่น ๆ',cls:'prov-other',abbr:'···'}
+};
+let models=[
+  {key:'gpt-4o',name:'GPT-4o',id:'openai/gpt-4o',prov:'openai',cost:0.38},
+  {key:'claude-opus',name:'Claude Opus 4.8',id:'anthropic/claude-opus-4-8',prov:'anthropic',cost:0.62},
+  {key:'claude-sonnet',name:'Claude Sonnet 5',id:'anthropic/claude-sonnet-5',prov:'anthropic',cost:0.21},
+  {key:'gemini',name:'Gemini 2.5 Pro',id:'google/gemini-2.5-pro',prov:'google',cost:0.30},
+  {key:'gpt-4o-mini',name:'GPT-4o mini',id:'openai/gpt-4o-mini',prov:'openai',cost:0.05},
+  {key:'llama',name:'Llama 3.3 70B',id:'meta/llama-3.3-70b',prov:'meta',cost:0.09}
+];
+let defaultKey='gpt-4o', fallbackKey='claude-sonnet';
+let editingKey=null;
+
+function fmtCost(c){return '฿'+Number(c).toFixed(2)+' / 1K'}
+
+function renderRegistry(){
+  const tb=document.getElementById('registry-tbody');
+  tb.innerHTML=models.map(m=>{
+    const p=provMeta[m.prov]||provMeta.other;
+    let roles='';
+    if(m.key===defaultKey) roles+='<span class="rtag def">โมเดลหลัก</span>';
+    if(m.key===fallbackKey) roles+='<span class="rtag fb">โมเดลสำรอง</span>';
+    if(!roles) roles='<span class="rtag idle">พร้อมใช้</span>';
+    const inUse=(m.key===defaultKey||m.key===fallbackKey);
+    return `<tr>
+      <td><div class="doc-name"><div class="prov-logo ${p.cls}">${p.abbr}</div><div class="model-name"><b>${escapeHtml(m.name)}</b><span>${p.label}</span></div></div></td>
+      <td class="hide-sm mono">${escapeHtml(m.id)}</td>
+      <td class="hide-sm mono">${fmtCost(m.cost)}</td>
+      <td><div class="role-tags">${roles}</div></td>
+      <td><div class="row-act" style="justify-content:flex-end">
+        <button title="แก้ไข" aria-label="แก้ไข" onclick="openModelModal('${m.key}')"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4L18 10l-4-4L4 16z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13 5l4 4" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button class="del" title="${inUse?'กำลังใช้งานอยู่ ลบไม่ได้':'ลบ'}" aria-label="ลบ" ${inUse?'disabled style="opacity:.35;cursor:not-allowed"':`onclick="deleteModel('${m.key}')"`}><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function populateSelects(){
+  const dsel=document.getElementById('sel-default');
+  const fsel=document.getElementById('sel-fallback');
+  const opts=models.map(m=>`<option value="${m.key}">${(provMeta[m.prov]||provMeta.other).label} · ${escapeHtml(m.name)}</option>`).join('');
+  dsel.innerHTML=opts;fsel.innerHTML=opts;
+  dsel.value=defaultKey;fsel.value=fallbackKey;
+  syncCosts();
+}
+function syncCosts(){
+  const d=models.find(m=>m.key===defaultKey);
+  const f=models.find(m=>m.key===fallbackKey);
+  document.getElementById('def-cost').textContent=d?fmtCost(d.cost):'—';
+  document.getElementById('fb-cost').textContent=f?fmtCost(f.cost):'—';
+}
+document.getElementById('sel-default').addEventListener('change',e=>{
+  if(e.target.value===fallbackKey){
+    showModelToast('โมเดลหลักและสำรองต้องต่างกัน — ปรับโมเดลสำรองให้อัตโนมัติ');
+    const alt=models.find(m=>m.key!==e.target.value);
+    if(alt) fallbackKey=alt.key;
+  }
+  defaultKey=e.target.value;
+  populateSelects();renderRegistry();
+});
+document.getElementById('sel-fallback').addEventListener('change',e=>{
+  if(e.target.value===defaultKey){
+    showModelToast('โมเดลหลักและสำรองต้องต่างกัน — ปรับโมเดลหลักให้อัตโนมัติ');
+    const alt=models.find(m=>m.key!==e.target.value);
+    if(alt) defaultKey=alt.key;
+  }
+  fallbackKey=e.target.value;
+  populateSelects();renderRegistry();
+});
+
+/* modal add / edit */
+function openModelModal(key){
+  editingKey=key||null;
+  const m=key?models.find(x=>x.key===key):null;
+  document.getElementById('modal-title').textContent=key?'แก้ไขโมเดล':'เพิ่มโมเดลใหม่';
+  const nameEl=document.getElementById('m-name');
+  const idEl=document.getElementById('m-id');
+  nameEl.value=m?m.name:'';
+  idEl.value=m?m.id:'';
+  nameEl.style.borderColor='';
+  idEl.style.borderColor='';
+  document.getElementById('m-prov').value=m?m.prov:'openai';
+  document.getElementById('m-cost').value=m?m.cost:'';
+  document.getElementById('model-modal').classList.add('open');
+  setTimeout(()=>nameEl.focus(),200);
+}
+function closeModelModal(){document.getElementById('model-modal').classList.remove('open');editingKey=null}
+function saveModel(){
+  const name=document.getElementById('m-name').value.trim();
+  const id=document.getElementById('m-id').value.trim();
+  const prov=document.getElementById('m-prov').value;
+  const cost=parseFloat(document.getElementById('m-cost').value)||0;
+  if(!name||!id){document.getElementById('m-name').style.borderColor=name?'':'var(--danger)';document.getElementById('m-id').style.borderColor=id?'':'var(--danger)';return}
+  if(editingKey){
+    const m=models.find(x=>x.key===editingKey);
+    m.name=name;m.id=id;m.prov=prov;m.cost=cost;
+  }else{
+    models.push({key:'m-'+Date.now(),name,id,prov,cost});
+  }
+  closeModelModal();
+  renderRegistry();populateSelects();
+  showModelToast(editingKey?'บันทึกการแก้ไขโมเดลแล้ว':'เพิ่มโมเดลใหม่เข้าทะเบียนแล้ว');
+}
+function deleteModel(key){
+  models=models.filter(m=>m.key!==key);
+  renderRegistry();populateSelects();
+  showModelToast('ลบโมเดลออกจากทะเบียนแล้ว');
+}
+document.getElementById('model-modal').addEventListener('click',e=>{if(e.target.id==='model-modal')closeModelModal()});
+
+function showModelToast(msg){
+  clearToastTimers();
+  const t=document.getElementById('reindex-toast');
+  const spin=document.getElementById('toast-spin');const check=document.getElementById('toast-check');const txt=document.getElementById('toast-txt');
+  spin.style.display='none';check.style.display='block';
+  txt.textContent=msg;
+  t.classList.add('show');
+  toastTimers.push(setTimeout(()=>t.classList.remove('show'),2000));
+}
+
+/* ============ INIT ============ */
+renderAuth();applyGate();
+renderCatChips();renderDocs();renderChart();renderSessions();updateQuota();
+renderRegistry();populateSelects();
+</script>
+</body>
+</html>
